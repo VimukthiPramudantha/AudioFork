@@ -4,8 +4,9 @@ use crate::models::AudioDevice;
 pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
     use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
     use windows::Win32::Media::Audio::{
-        eMultimedia, eRender, IMMDevice, IMMDeviceCollection, IMMDeviceEnumerator,
-        MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
+        eAll, eMultimedia, eRender, IMMDevice, IMMDeviceCollection, IMMDeviceEnumerator,
+        MMDeviceEnumerator, DEVICE_STATE, DEVICE_STATEMASK_ALL, DEVICE_STATE_ACTIVE,
+        DEVICE_STATE_DISABLED, DEVICE_STATE_NOTPRESENT, DEVICE_STATE_UNPLUGGED,
     };
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL,
@@ -14,14 +15,14 @@ pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
     use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 
     unsafe {
-        // Initialize COM for this thread
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
 
-        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
-            .map_err(|e| format!("Failed to create MMDeviceEnumerator: {:?}", e))?;
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+                .map_err(|e| format!("Failed to create MMDeviceEnumerator: {:?}", e))?;
 
-        // Retrieve the default audio endpoint ID for comparison
-        let default_device_id = enumerator
+        // Retrieve default render (playback) device ID
+        let default_render_id = enumerator
             .GetDefaultAudioEndpoint(eRender, eMultimedia)
             .ok()
             .and_then(|dev| {
@@ -32,9 +33,9 @@ pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
                 })
             });
 
-        // Enumerate active render (playback) audio endpoints
+        // Enumerate ALL devices (render & capture across Active, Unplugged, Disabled, NotPresent)
         let collection: IMMDeviceCollection = enumerator
-            .EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)
+            .EnumAudioEndpoints(eAll, DEVICE_STATE(DEVICE_STATEMASK_ALL))
             .map_err(|e| format!("Failed to enumerate audio endpoints: {:?}", e))?;
 
         let count = collection
@@ -58,7 +59,27 @@ pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
                 Err(_) => continue,
             };
 
-            // Get friendly name from PropertyStore
+            // Retrieve Device State
+            let state_val = device.GetState().unwrap_or(DEVICE_STATE_NOTPRESENT);
+            let state_str = if state_val == DEVICE_STATE_ACTIVE {
+                "Active"
+            } else if state_val == DEVICE_STATE_DISABLED {
+                "Disabled"
+            } else if state_val == DEVICE_STATE_UNPLUGGED {
+                "Unplugged"
+            } else {
+                "NotPresent"
+            };
+
+            // Detect if Render (Playback) or Capture (Recording)
+            // Windows endpoint IDs: {0.0.0.00000000} is render, {0.0.1.00000000} is capture
+            let device_type = if id_str.contains("{0.0.1.") {
+                "capture"
+            } else {
+                "render"
+            };
+
+            // Friendly name from PropertyStore
             let mut friendly_name = String::new();
             if let Ok(store) = device.OpenPropertyStore(STGM_READ) {
                 let store: IPropertyStore = store;
@@ -70,15 +91,21 @@ pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
             }
 
             if friendly_name.is_empty() {
-                friendly_name = "Unknown Audio Device".to_string();
+                friendly_name = if device_type == "capture" {
+                    "Unknown Recording Device".to_string()
+                } else {
+                    "Unknown Playback Device".to_string()
+                };
             }
 
-            let is_default = default_device_id.as_deref() == Some(&id_str);
+            let is_default = default_render_id.as_deref() == Some(&id_str);
 
             devices.push(AudioDevice {
                 id: id_str,
                 name: friendly_name,
                 is_default,
+                device_type: device_type.to_string(),
+                state: state_str.to_string(),
                 icon: None,
             });
         }
