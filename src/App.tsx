@@ -9,12 +9,14 @@ import {
   setAppMute,
 } from "./services/audioApi";
 import { DeviceHeader } from "./components/DeviceHeader";
+import { DeviceList } from "./components/DeviceList";
 import { AppSessionList } from "./components/AppSessionList";
 
 function App() {
   const [devices, setDevices] = useState<AudioDevice[]>([]);
   const [sessions, setSessions] = useState<AppSession[]>([]);
   const [loading, setLoading] = useState(false);
+  const [showAllDevices, setShowAllDevices] = useState(false);
 
   const refreshAudioData = useCallback(async () => {
     setLoading(true);
@@ -68,18 +70,34 @@ function App() {
     }
   };
 
+  // Filter playback devices for session router dropdown
+  const playbackDevices = devices.filter(
+    (d) => d.deviceType === "render" && (showAllDevices || d.state === "Active")
+  );
+
   return (
     <div className="audio-router-app">
-      <DeviceHeader devices={devices} onRefresh={refreshAudioData} />
+      <DeviceHeader
+        devices={devices}
+        onRefresh={refreshAudioData}
+        showAllDevices={showAllDevices}
+        onToggleShowAll={() => setShowAllDevices((prev) => !prev)}
+      />
       <main className="content">
         {loading && <div className="loading-bar">Refreshing audio state...</div>}
-        <AppSessionList
-          sessions={sessions}
-          devices={devices}
-          onRoute={handleRoute}
-          onVolumeChange={handleVolumeChange}
-          onToggleMute={handleToggleMute}
-        />
+
+        <DeviceList devices={devices} showAllDevices={showAllDevices} />
+
+        <div className="sessions-section">
+          <h2>Application Audio Routing</h2>
+          <AppSessionList
+            sessions={sessions}
+            devices={playbackDevices}
+            onRoute={handleRoute}
+            onVolumeChange={handleVolumeChange}
+            onToggleMute={handleToggleMute}
+          />
+        </div>
       </main>
     </div>
   );
