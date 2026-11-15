@@ -1,11 +1,11 @@
 :root {
-  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 14px;
   line-height: 20px;
   font-weight: 400;
 
   color: #0f0f0f;
-  background-color: #f6f6f6;
+  background-color: #f7f8fa;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -15,8 +15,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    color: #f6f6f6;
-    background-color: #1a1a1a;
+    color: #e5e7eb;
+    background-color: #121417;
   }
 }
 
@@ -32,23 +32,31 @@ body {
 }
 
 .audio-router-app {
-  max-width: 800px;
+  max-width: 900px;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: 2rem 1.5rem;
 }
 
 .device-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   border-bottom: 1px solid rgba(128, 128, 128, 0.2);
-  padding-bottom: 1rem;
+  padding-bottom: 1.25rem;
   margin-bottom: 1.5rem;
 }
 
 .device-header h1 {
-  margin: 0 0 0.25rem 0;
-  font-size: 1.5rem;
+  margin: 0 0 0.4rem 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.default-device-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.35rem;
 }
 
 .default-device {
@@ -56,25 +64,206 @@ body {
   color: #888;
 }
 
-.btn-refresh {
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  border: 1px solid rgba(128, 128, 128, 0.4);
-  background: transparent;
-  color: inherit;
+.device-counts {
+  font-size: 0.85rem;
+  color: #6366f1;
+  font-weight: 500;
+}
+
+.header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: #888;
   cursor: pointer;
+  user-select: none;
+}
+
+.btn-refresh {
+  padding: 0.5rem 1.2rem;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  background: #3b82f6;
+  color: #fff;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
 }
 
 .btn-refresh:hover {
-  background: rgba(128, 128, 128, 0.1);
+  opacity: 0.9;
 }
 
 .loading-bar {
   font-size: 0.85rem;
-  color: #888;
+  color: #3b82f6;
   margin-bottom: 1rem;
 }
 
+/* Devices Section */
+.devices-section {
+  margin-bottom: 2rem;
+}
+
+.devices-section h2,
+.sessions-section h2 {
+  font-size: 1.25rem;
+  margin: 0 0 1rem 0;
+  font-weight: 600;
+}
+
+.devices-category {
+  margin-bottom: 1.25rem;
+}
+
+.devices-category h3 {
+  font-size: 0.95rem;
+  color: #888;
+  margin: 0 0 0.6rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.empty-sub {
+  font-size: 0.9rem;
+  color: #777;
+  font-style: italic;
+  margin: 0.5rem 0;
+}
+
+.device-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 0.75rem;
+}
+
+.device-card {
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.08);
+  border: 1px solid rgba(128, 128, 128, 0.15);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.device-card.default {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.device-card.inactive {
+  opacity: 0.55;
+}
+
+.device-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.device-card-icon {
+  font-size: 1.5rem;
+}
+
+.device-card-meta {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 0.25rem;
+}
+
+.device-card-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-status {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.badge-default {
+  background: #3b82f6;
+  color: #fff;
+  font-size: 0.65rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.badge-state {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.2);
+}
+
+.badge-state.state-active {
+  background: rgba(34, 197, 94, 0.2);
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.badge-state.state-unplugged {
+  color: #f59e0b;
+}
+
+.badge-state.state-disabled {
+  color: #ef4444;
+}
+
+.device-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  border-top: 1px solid rgba(128, 128, 128, 0.1);
+  padding-top: 0.5rem;
+}
+
+.current-default-indicator {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #3b82f6;
+}
+
+.btn-set-default {
+  font-size: 0.75rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 5px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  background: rgba(128, 128, 128, 0.15);
+  color: inherit;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-set-default:hover:not(:disabled) {
+  background: #3b82f6;
+  color: #fff;
+  border-color: #3b82f6;
+}
+
+.btn-set-default:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* App Session List */
 .app-session-list {
   display: flex;
   flex-direction: column;
@@ -88,6 +277,7 @@ body {
   padding: 0.75rem 1rem;
   border-radius: 8px;
   background: rgba(128, 128, 128, 0.08);
+  border: 1px solid rgba(128, 128, 128, 0.15);
 }
 
 .app-info {
@@ -145,10 +335,13 @@ body {
   background: inherit;
   color: inherit;
   cursor: pointer;
+  max-width: 200px;
 }
 
 .empty-sessions {
   text-align: center;
   color: #888;
   padding: 2rem;
+  background: rgba(128, 128, 128, 0.05);
+  border-radius: 8px;
 }

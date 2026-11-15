@@ -7,6 +7,11 @@ pub fn get_audio_devices() -> Result<Vec<AudioDevice>, String> {
 }
 
 #[tauri::command]
+pub fn set_default_audio_device(device_id: String) -> Result<(), String> {
+    router::set_default_device(&device_id)
+}
+
+#[tauri::command]
 pub fn get_app_sessions() -> Result<Vec<AppSession>, String> {
     sessions::list_sessions()
 }

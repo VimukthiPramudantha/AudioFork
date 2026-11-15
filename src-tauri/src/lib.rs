@@ -10,6 +10,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             get_audio_devices,
+            set_default_audio_device,
             get_app_sessions,
             route_app_to_device,
             set_app_volume,

@@ -1,7 +1,12 @@
+export type DeviceType = "render" | "capture";
+export type DeviceState = "Active" | "Disabled" | "NotPresent" | "Unplugged";
+
 export interface AudioDevice {
   id: string;
   name: string;
   isDefault: boolean;
+  deviceType: DeviceType;
+  state: DeviceState;
   icon?: string;
 }
 
