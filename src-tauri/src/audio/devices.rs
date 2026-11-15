@@ -4,7 +4,7 @@ use crate::models::AudioDevice;
 pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
     use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
     use windows::Win32::Media::Audio::{
-        eAll, eMultimedia, eRender, IMMDevice, IMMDeviceCollection, IMMDeviceEnumerator,
+        eAll, eCapture, eMultimedia, eRender, IMMDevice, IMMDeviceCollection, IMMDeviceEnumerator,
         MMDeviceEnumerator, DEVICE_STATE, DEVICE_STATEMASK_ALL, DEVICE_STATE_ACTIVE,
         DEVICE_STATE_DISABLED, DEVICE_STATE_NOTPRESENT, DEVICE_STATE_UNPLUGGED,
     };
@@ -24,6 +24,18 @@ pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
         // Retrieve default render (playback) device ID
         let default_render_id = enumerator
             .GetDefaultAudioEndpoint(eRender, eMultimedia)
+            .ok()
+            .and_then(|dev| {
+                dev.GetId().ok().map(|pwstr| {
+                    let s = pwstr.to_string().unwrap_or_default();
+                    CoTaskMemFree(Some(pwstr.as_ptr().cast()));
+                    s
+                })
+            });
+
+        // Retrieve default capture (recording/mic) device ID
+        let default_capture_id = enumerator
+            .GetDefaultAudioEndpoint(eCapture, eMultimedia)
             .ok()
             .and_then(|dev| {
                 dev.GetId().ok().map(|pwstr| {
@@ -72,7 +84,6 @@ pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
             };
 
             // Detect if Render (Playback) or Capture (Recording)
-            // Windows endpoint IDs: {0.0.0.00000000} is render, {0.0.1.00000000} is capture
             let device_type = if id_str.contains("{0.0.1.") {
                 "capture"
             } else {
@@ -98,7 +109,11 @@ pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
                 };
             }
 
-            let is_default = default_render_id.as_deref() == Some(&id_str);
+            let is_default = if device_type == "capture" {
+                default_capture_id.as_deref() == Some(&id_str)
+            } else {
+                default_render_id.as_deref() == Some(&id_str)
+            };
 
             devices.push(AudioDevice {
                 id: id_str,
