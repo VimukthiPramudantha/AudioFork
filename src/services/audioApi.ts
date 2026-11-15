@@ -5,6 +5,10 @@ export async function getAudioDevices(): Promise<AudioDevice[]> {
   return await invoke<AudioDevice[]>("get_audio_devices");
 }
 
+export async function setDefaultAudioDevice(deviceId: string): Promise<void> {
+  return await invoke<void>("set_default_audio_device", { deviceId });
+}
+
 export async function getAppSessions(): Promise<AppSession[]> {
   return await invoke<AppSession[]>("get_app_sessions");
 }

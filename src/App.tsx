@@ -3,6 +3,7 @@ import "./App.css";
 import { AudioDevice, AppSession } from "./types/audio";
 import {
   getAudioDevices,
+  setDefaultAudioDevice,
   getAppSessions,
   routeAppToDevice,
   setAppVolume,
@@ -37,6 +38,18 @@ function App() {
   useEffect(() => {
     refreshAudioData();
   }, [refreshAudioData]);
+
+  const handleSetDefault = async (deviceId: string) => {
+    try {
+      setLoading(true);
+      await setDefaultAudioDevice(deviceId);
+      await refreshAudioData();
+    } catch (err) {
+      console.error(`Failed to set default device ${deviceId}:`, err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleRoute = async (pid: number, deviceId: string) => {
     try {
@@ -84,9 +97,13 @@ function App() {
         onToggleShowAll={() => setShowAllDevices((prev) => !prev)}
       />
       <main className="content">
-        {loading && <div className="loading-bar">Refreshing audio state...</div>}
+        {loading && <div className="loading-bar">Updating audio configuration...</div>}
 
-        <DeviceList devices={devices} showAllDevices={showAllDevices} />
+        <DeviceList
+          devices={devices}
+          showAllDevices={showAllDevices}
+          onSetDefault={handleSetDefault}
+        />
 
         <div className="sessions-section">
           <h2>Application Audio Routing</h2>

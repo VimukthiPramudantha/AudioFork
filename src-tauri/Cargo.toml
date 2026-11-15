@@ -31,6 +31,8 @@ windows = { version = "0.62", features = [
     "Win32_Devices_FunctionDiscovery",
     "Win32_UI_Shell_PropertiesSystem"
 ] }
+windows-core = "0.62"
+
 
 
 

@@ -217,6 +217,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-opener",
  "windows",
+ "windows-core",
 ]
 
 [[package]]

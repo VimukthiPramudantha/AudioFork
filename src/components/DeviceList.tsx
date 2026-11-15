@@ -4,9 +4,14 @@ import { AudioDevice } from "../types/audio";
 interface DeviceListProps {
   devices: AudioDevice[];
   showAllDevices: boolean;
+  onSetDefault: (deviceId: string) => void;
 }
 
-export const DeviceList: React.FC<DeviceListProps> = ({ devices, showAllDevices }) => {
+export const DeviceList: React.FC<DeviceListProps> = ({
+  devices,
+  showAllDevices,
+  onSetDefault,
+}) => {
   const filteredDevices = showAllDevices
     ? devices
     : devices.filter((d) => d.state === "Active");
@@ -23,6 +28,48 @@ export const DeviceList: React.FC<DeviceListProps> = ({ devices, showAllDevices 
     return "🔈";
   };
 
+  const renderCard = (d: AudioDevice) => (
+    <div
+      key={d.id}
+      className={`device-card ${d.isDefault ? "default" : ""} ${
+        d.state !== "Active" ? "inactive" : ""
+      }`}
+    >
+      <div className="device-card-header">
+        <span className="device-card-icon">{getDeviceIcon(d)}</span>
+        <div className="device-card-meta">
+          <span className="device-card-name" title={d.name}>
+            {d.name}
+          </span>
+          <span className="device-status">
+            {d.isDefault && <span className="badge-default">DEFAULT</span>}
+            <span className={`badge-state state-${d.state.toLowerCase()}`}>
+              {d.state}
+            </span>
+          </span>
+        </div>
+      </div>
+      <div className="device-card-actions">
+        {d.isDefault ? (
+          <span className="current-default-indicator">Active Default</span>
+        ) : (
+          <button
+            className="btn-set-default"
+            disabled={d.state !== "Active"}
+            onClick={() => onSetDefault(d.id)}
+            title={
+              d.state !== "Active"
+                ? "Device must be Active to set as default"
+                : `Set as default ${d.deviceType === "render" ? "Output" : "Input"}`
+            }
+          >
+            Set as Default
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <div className="devices-section">
       <h2>Connected & Discovered Audio Devices ({filteredDevices.length})</h2>
@@ -32,27 +79,7 @@ export const DeviceList: React.FC<DeviceListProps> = ({ devices, showAllDevices 
         {playbackDevices.length === 0 ? (
           <p className="empty-sub">No playback devices found.</p>
         ) : (
-          <div className="device-grid">
-            {playbackDevices.map((d) => (
-              <div
-                key={d.id}
-                className={`device-card ${d.isDefault ? "default" : ""} ${d.state !== "Active" ? "inactive" : ""}`}
-              >
-                <div className="device-card-header">
-                  <span className="device-card-icon">{getDeviceIcon(d)}</span>
-                  <div className="device-card-meta">
-                    <span className="device-card-name">{d.name}</span>
-                    <span className="device-status">
-                      {d.isDefault && <span className="badge-default">DEFAULT</span>}
-                      <span className={`badge-state state-${d.state.toLowerCase()}`}>
-                        {d.state}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <div className="device-grid">{playbackDevices.map(renderCard)}</div>
         )}
       </div>
 
@@ -61,26 +88,7 @@ export const DeviceList: React.FC<DeviceListProps> = ({ devices, showAllDevices 
         {captureDevices.length === 0 ? (
           <p className="empty-sub">No recording devices found.</p>
         ) : (
-          <div className="device-grid">
-            {captureDevices.map((d) => (
-              <div
-                key={d.id}
-                className={`device-card ${d.state !== "Active" ? "inactive" : ""}`}
-              >
-                <div className="device-card-header">
-                  <span className="device-card-icon">{getDeviceIcon(d)}</span>
-                  <div className="device-card-meta">
-                    <span className="device-card-name">{d.name}</span>
-                    <span className="device-status">
-                      <span className={`badge-state state-${d.state.toLowerCase()}`}>
-                        {d.state}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <div className="device-grid">{captureDevices.map(renderCard)}</div>
         )}
       </div>
     </div>
