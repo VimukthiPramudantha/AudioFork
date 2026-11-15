@@ -6,6 +6,8 @@ pub struct AudioDevice {
     pub id: String,
     pub name: String,
     pub is_default: bool,
+    pub device_type: String, // "render" (Playback) or "capture" (Recording)
+    pub state: String,       // "Active", "Disabled", "NotPresent", "Unplugged"
     pub icon: Option<String>,
 }
 
