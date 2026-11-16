@@ -37,6 +37,16 @@ function App() {
 
   useEffect(() => {
     refreshAudioData();
+    // Auto-refresh sessions every 3 seconds to catch newly launched audio apps
+    const interval = setInterval(async () => {
+      try {
+        const fetchedSessions = await getAppSessions();
+        setSessions(fetchedSessions);
+      } catch (err) {
+        console.error("Auto-refresh sessions failed:", err);
+      }
+    }, 3000);
+    return () => clearInterval(interval);
   }, [refreshAudioData]);
 
   const handleSetDefault = async (deviceId: string) => {
@@ -83,7 +93,6 @@ function App() {
     }
   };
 
-  // Filter playback devices for session router dropdown
   const playbackDevices = devices.filter(
     (d) => d.deviceType === "render" && (showAllDevices || d.state === "Active")
   );
@@ -106,7 +115,10 @@ function App() {
         />
 
         <div className="sessions-section">
-          <h2>Application Audio Routing</h2>
+          <div className="section-header">
+            <h2>Applications Using Sound ({sessions.length})</h2>
+            <span className="live-tag">● Live monitoring</span>
+          </div>
           <AppSessionList
             sessions={sessions}
             devices={playbackDevices}

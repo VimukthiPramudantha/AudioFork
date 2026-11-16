@@ -18,4 +18,5 @@ export interface AppSession {
   volume: number; // 0.0 to 1.0
   isMuted: boolean;
   currentDeviceId?: string;
+  state: "Active" | "Inactive" | "Expired";
 }
