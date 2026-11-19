@@ -18,6 +18,12 @@ function App() {
   const [sessions, setSessions] = useState<AppSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [showAllDevices, setShowAllDevices] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
+
+  const showToast = (msg: string, ok = true) => {
+    setToast({ msg, ok });
+    setTimeout(() => setToast(null), 3500);
+  };
 
   const refreshAudioData = useCallback(async () => {
     setLoading(true);
@@ -64,8 +70,11 @@ function App() {
   const handleRoute = async (pid: number, deviceId: string) => {
     try {
       await routeAppToDevice(pid, deviceId);
+      showToast("Audio routed successfully ✓");
       await refreshAudioData();
     } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showToast(`Routing failed: ${msg}`, false);
       console.error(`Failed to route PID ${pid} to device ${deviceId}:`, err);
     }
   };
@@ -99,6 +108,11 @@ function App() {
 
   return (
     <div className="audio-router-app">
+      {toast && (
+        <div className={`toast ${toast.ok ? "toast-ok" : "toast-err"}`}>
+          {toast.msg}
+        </div>
+      )}
       <DeviceHeader
         devices={devices}
         onRefresh={refreshAudioData}

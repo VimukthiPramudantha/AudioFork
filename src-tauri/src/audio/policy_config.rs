@@ -20,8 +20,19 @@ pub unsafe trait IPolicyConfig: windows::core::IUnknown {
     pub fn SetEndpointVisibility(&self) -> HRESULT;
 }
 
+/// IAudioPolicyConfigFactory — undocumented WinRT-style interface (IInspectable-based).
+/// Windows 10 1803+. CLSID: {2a59116d-6c4f-45e0-a74f-707e3fef9258}
+/// IID:   {ab3d4648-e242-459f-b02f-541c70306324}
+///
+/// Because this inherits IInspectable (not IUnknown), there are 3 extra vtable slots
+/// before our methods: GetIids, GetRuntimeClassName, GetTrustLevel — modelled as padding.
 #[windows::core::interface("ab3d4648-e242-459f-b02f-541c70306324")]
 pub unsafe trait IAudioPolicyConfigFactory: windows::core::IUnknown {
+    // --- IInspectable padding (3 slots) ---
+    pub fn GetIids(&self) -> HRESULT;
+    pub fn GetRuntimeClassName(&self) -> HRESULT;
+    pub fn GetTrustLevel(&self) -> HRESULT;
+    // --- IAudioPolicyConfigFactory methods ---
     pub fn GetPersistedDefaultAudioEndpoint(
         &self,
         pid: u32,
