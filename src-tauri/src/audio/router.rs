@@ -1,9 +1,9 @@
 #[cfg(windows)]
-use crate::audio::policy_config::IPolicyConfig;
+use crate::audio::policy_config::{IAudioPolicyConfigFactory, IPolicyConfig};
 #[cfg(windows)]
-use windows::core::{GUID, PCWSTR};
+use windows::core::{GUID, HSTRING, PCWSTR};
 #[cfg(windows)]
-use windows::Win32::Media::Audio::{eCommunications, eConsole, eMultimedia};
+use windows::Win32::Media::Audio::{eCommunications, eConsole, eMultimedia, eRender};
 #[cfg(windows)]
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
@@ -52,6 +52,64 @@ pub fn set_default_device(_device_id: &str) -> Result<(), String> {
     Err("Setting default audio device is only supported on Windows".to_string())
 }
 
+#[cfg(windows)]
+const CLSID_AUDIO_POLICY_CONFIG: GUID =
+    GUID::from_u128(0x2a59116d_6c4f_45e0_a74f_707e3fef9258);
+
+#[cfg(windows)]
+pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+
+        // CoCreateInstance IAudioPolicyConfigFactory (Windows 10 1803+)
+        let factory: IAudioPolicyConfigFactory =
+            CoCreateInstance(&CLSID_AUDIO_POLICY_CONFIG, None, CLSCTX_ALL).map_err(|e| {
+                format!(
+                    "Failed to create IAudioPolicyConfigFactory (requires Windows 10 1803+): {:?}",
+                    e
+                )
+            })?;
+
+        // Build HSTRING from the device id string
+        let hstr = HSTRING::from(device_id);
+
+        // Set for all three render roles
+        factory
+            .SetPersistedDefaultAudioEndpoint(pid, eRender, eConsole, hstr.clone())
+            .ok()
+            .map_err(|e| {
+                format!(
+                    "SetPersistedDefaultAudioEndpoint(eConsole) failed for pid {}: {:?}",
+                    pid, e
+                )
+            })?;
+
+        factory
+            .SetPersistedDefaultAudioEndpoint(pid, eRender, eMultimedia, hstr.clone())
+            .ok()
+            .map_err(|e| {
+                format!(
+                    "SetPersistedDefaultAudioEndpoint(eMultimedia) failed for pid {}: {:?}",
+                    pid, e
+                )
+            })?;
+
+        factory
+            .SetPersistedDefaultAudioEndpoint(pid, eRender, eCommunications, hstr)
+            .ok()
+            .map_err(|e| {
+                format!(
+                    "SetPersistedDefaultAudioEndpoint(eCommunications) failed for pid {}: {:?}",
+                    pid, e
+                )
+            })?;
+
+        CoUninitialize();
+        Ok(())
+    }
+}
+
+#[cfg(not(windows))]
 pub fn route_pid_to_device(_pid: u32, _device_id: &str) -> Result<(), String> {
-    Ok(())
+    Err("Per-app audio routing is only supported on Windows 10 1803+".to_string())
 }
