@@ -30,6 +30,9 @@ type WindowsCreateStringFn = unsafe extern "system" fn(
 
 type WindowsDeleteStringFn = unsafe extern "system" fn(string: *mut std::ffi::c_void) -> i32;
 
+type WindowsGetStringRawBufferFn =
+    unsafe extern "system" fn(string: *mut std::ffi::c_void, length: *mut u32) -> *const u16;
+
 type RoGetActivationFactoryFn = unsafe extern "system" fn(
     activatable_class_id: *mut std::ffi::c_void,
     iid: *const GUID,
@@ -37,21 +40,23 @@ type RoGetActivationFactoryFn = unsafe extern "system" fn(
 ) -> i32;
 
 // Function pointer signature for SetPersistedDefaultAudioEndpoint (Slot 25 in VTable)
+// Note: device_id is an HSTRING handle (*mut std::ffi::c_void)
 type SetPersistedDefaultAudioEndpointFn = unsafe extern "system" fn(
     this: *mut std::ffi::c_void,
     process_id: u32,
     flow: i32,  // 0 = eRender
     role: i32,  // 0 = eConsole, 1 = eMultimedia, 2 = eCommunications
-    device_id: PCWSTR,
+    device_id: *mut std::ffi::c_void,
 ) -> i32;
 
 // Function pointer signature for GetPersistedDefaultAudioEndpoint (Slot 26 in VTable)
+// Note: out_device_id receives an HSTRING handle (*mut *mut std::ffi::c_void)
 type GetPersistedDefaultAudioEndpointFn = unsafe extern "system" fn(
     this: *mut std::ffi::c_void,
     process_id: u32,
     flow: i32,
     role: i32,
-    device_id: *mut PCWSTR,
+    out_device_id: *mut *mut std::ffi::c_void,
 ) -> i32;
 
 #[cfg(windows)]
@@ -102,14 +107,18 @@ pub fn set_default_device(_device_id: &str) -> Result<(), String> {
     Err("Setting default audio device is only supported on Windows".to_string())
 }
 
-// ─── Per-app routing ────────────────────────────────────────────────────────
+// ─── Combase Dynamically Loaded Functions ───────────────────────────────────
 
-/// Helper to get the AudioPolicyConfig factory raw pointer dynamically from combase.dll
 #[cfg(windows)]
-unsafe fn get_audio_policy_factory() -> Result<*mut std::ffi::c_void, String> {
-    let _ = RoInitialize(RO_INIT_MULTITHREADED);
+struct CombaseApi {
+    pub create_string: WindowsCreateStringFn,
+    pub delete_string: WindowsDeleteStringFn,
+    pub get_string_raw_buffer: WindowsGetStringRawBufferFn,
+    pub get_activation_factory: RoGetActivationFactoryFn,
+}
 
-    // Dynamically load combase.dll so we don't require combase.lib at link-time
+#[cfg(windows)]
+unsafe fn get_combase_api() -> Result<CombaseApi, String> {
     let combase_name = b"combase.dll\0";
     let h_combase = LoadLibraryA(combase_name.as_ptr());
     if h_combase.is_null() {
@@ -120,18 +129,29 @@ unsafe fn get_audio_policy_factory() -> Result<*mut std::ffi::c_void, String> {
         .ok_or_else(|| "Failed to get WindowsCreateString from combase.dll".to_string())?;
     let p_delete_str = GetProcAddress(h_combase, b"WindowsDeleteString\0".as_ptr())
         .ok_or_else(|| "Failed to get WindowsDeleteString from combase.dll".to_string())?;
+    let p_get_buffer = GetProcAddress(h_combase, b"WindowsGetStringRawBuffer\0".as_ptr())
+        .ok_or_else(|| "Failed to get WindowsGetStringRawBuffer from combase.dll".to_string())?;
     let p_get_factory = GetProcAddress(h_combase, b"RoGetActivationFactory\0".as_ptr())
         .ok_or_else(|| "Failed to get RoGetActivationFactory from combase.dll".to_string())?;
 
-    let fn_create_string: WindowsCreateStringFn = std::mem::transmute(p_create_str);
-    let fn_delete_string: WindowsDeleteStringFn = std::mem::transmute(p_delete_str);
-    let fn_get_activation_factory: RoGetActivationFactoryFn = std::mem::transmute(p_get_factory);
+    Ok(CombaseApi {
+        create_string: std::mem::transmute(p_create_str),
+        delete_string: std::mem::transmute(p_delete_str),
+        get_string_raw_buffer: std::mem::transmute(p_get_buffer),
+        get_activation_factory: std::mem::transmute(p_get_factory),
+    })
+}
+
+/// Helper to get the AudioPolicyConfig factory raw pointer
+#[cfg(windows)]
+unsafe fn get_audio_policy_factory(api: &CombaseApi) -> Result<*mut std::ffi::c_void, String> {
+    let _ = RoInitialize(RO_INIT_MULTITHREADED);
 
     let class_name = "Windows.Media.Internal.AudioPolicyConfig";
     let wide_class_name: Vec<u16> = class_name.encode_utf16().collect();
     let mut hstr: *mut std::ffi::c_void = std::ptr::null_mut();
 
-    let create_hr = fn_create_string(
+    let create_hr = (api.create_string)(
         wide_class_name.as_ptr(),
         wide_class_name.len() as u32,
         &mut hstr,
@@ -143,7 +163,7 @@ unsafe fn get_audio_policy_factory() -> Result<*mut std::ffi::c_void, String> {
     let mut factory_ptr: *mut std::ffi::c_void = std::ptr::null_mut();
 
     // Try Windows 10 IID first
-    let mut hr = fn_get_activation_factory(
+    let mut hr = (api.get_activation_factory)(
         hstr,
         &IID_AUDIO_POLICY_CONFIG_WIN10,
         &mut factory_ptr,
@@ -151,14 +171,14 @@ unsafe fn get_audio_policy_factory() -> Result<*mut std::ffi::c_void, String> {
 
     // If that fails, try Windows 11 IID
     if hr < 0 || factory_ptr.is_null() {
-        hr = fn_get_activation_factory(
+        hr = (api.get_activation_factory)(
             hstr,
             &IID_AUDIO_POLICY_CONFIG_WIN11,
             &mut factory_ptr,
         );
     }
 
-    fn_delete_string(hstr);
+    (api.delete_string)(hstr);
 
     if hr < 0 || factory_ptr.is_null() {
         return Err(format!(
@@ -170,13 +190,16 @@ unsafe fn get_audio_policy_factory() -> Result<*mut std::ffi::c_void, String> {
     Ok(factory_ptr)
 }
 
+// ─── Per-app routing ────────────────────────────────────────────────────────
+
 /// Routes a specific process ID (PID) to a chosen audio device permanently.
 /// Uses the Windows internal WinRT activation class `Windows.Media.Internal.AudioPolicyConfig`.
 /// This matches Windows' own "App volume and device preferences" settings.
 #[cfg(windows)]
 pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
     unsafe {
-        let factory_ptr = get_audio_policy_factory()?;
+        let api = get_combase_api()?;
+        let factory_ptr = get_audio_policy_factory(&api)?;
 
         // Read VTable pointer from the COM interface instance
         let vtable_ptr = *(factory_ptr as *const *const usize);
@@ -186,16 +209,19 @@ pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
         let set_persisted_fn: SetPersistedDefaultAudioEndpointFn =
             std::mem::transmute(slot25_fn_ptr);
 
-        // Convert device_id to null-terminated wide string
-        let mut wide_id: Vec<u16> = device_id.encode_utf16().collect();
-        wide_id.push(0);
-        let pcwstr = PCWSTR(wide_id.as_ptr());
+        // Create HSTRING for device_id
+        let wide_id: Vec<u16> = device_id.encode_utf16().collect();
+        let mut h_device_id: *mut std::ffi::c_void = std::ptr::null_mut();
+        let hr = (api.create_string)(wide_id.as_ptr(), wide_id.len() as u32, &mut h_device_id);
+        if hr < 0 || h_device_id.is_null() {
+            return Err(format!("Failed to create HSTRING for device_id: 0x{:08X}", hr as u32));
+        }
 
         // eRender = 0
         // Set across all 3 roles: 0 = eConsole, 1 = eMultimedia, 2 = eCommunications
         let mut any_success = false;
         for role in 0..=2 {
-            let res = set_persisted_fn(factory_ptr, pid, 0, role, pcwstr);
+            let res = set_persisted_fn(factory_ptr, pid, 0, role, h_device_id);
             if res >= 0 {
                 any_success = true;
             } else {
@@ -205,6 +231,9 @@ pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
                 );
             }
         }
+
+        // Clean up HSTRING
+        (api.delete_string)(h_device_id);
 
         // Release the factory COM reference (IUnknown::Release is Slot 2)
         let release_fn_ptr = *vtable_ptr.add(2);
@@ -225,20 +254,28 @@ pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
 #[cfg(windows)]
 pub fn get_persisted_device_for_pid(pid: u32) -> Option<String> {
     unsafe {
-        let factory_ptr = get_audio_policy_factory().ok()?;
+        let api = get_combase_api().ok()?;
+        let factory_ptr = get_audio_policy_factory(&api).ok()?;
 
         let vtable_ptr = *(factory_ptr as *const *const usize);
         let slot26_fn_ptr = *vtable_ptr.add(26);
         let get_persisted_fn: GetPersistedDefaultAudioEndpointFn =
             std::mem::transmute(slot26_fn_ptr);
 
-        let mut out_pcwstr = PCWSTR::null();
+        let mut out_hstring: *mut std::ffi::c_void = std::ptr::null_mut();
         // eRender = 0, eConsole = 0
-        let res = get_persisted_fn(factory_ptr, pid, 0, 0, &mut out_pcwstr);
+        let res = get_persisted_fn(factory_ptr, pid, 0, 0, &mut out_hstring);
 
-        let result = if res >= 0 && !out_pcwstr.is_null() {
-            let s = out_pcwstr.to_string().ok();
-            windows::Win32::System::Com::CoTaskMemFree(Some(out_pcwstr.as_ptr().cast()));
+        let result = if res >= 0 && !out_hstring.is_null() {
+            let mut length: u32 = 0;
+            let raw_buffer = (api.get_string_raw_buffer)(out_hstring, &mut length);
+            let s = if !raw_buffer.is_null() && length > 0 {
+                let slice = std::slice::from_raw_parts(raw_buffer, length as usize);
+                String::from_utf16(slice).ok()
+            } else {
+                None
+            };
+            (api.delete_string)(out_hstring);
             s
         } else {
             None
