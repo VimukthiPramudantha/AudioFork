@@ -21,23 +21,20 @@ const IID_AUDIO_POLICY_CONFIG_WIN10: GUID = GUID::from_u128(0x2a59116d_6c4f_45e0
 // Windows 11 (21H2+) IAudioPolicyConfig IID:
 const IID_AUDIO_POLICY_CONFIG_WIN11: GUID = GUID::from_u128(0xab3d4648_e242_459f_b02f_541c70306324);
 
-#[cfg(windows)]
-#[link(name = "combase")]
-unsafe extern "system" {
-    fn WindowsCreateString(
-        source_string: *const u16,
-        length: u32,
-        string: *mut *mut std::ffi::c_void,
-    ) -> i32;
+// Function pointer signatures dynamically loaded from combase.dll (via kernel32 GetProcAddress)
+type WindowsCreateStringFn = unsafe extern "system" fn(
+    source_string: *const u16,
+    length: u32,
+    string: *mut *mut std::ffi::c_void,
+) -> i32;
 
-    fn WindowsDeleteString(string: *mut std::ffi::c_void) -> i32;
+type WindowsDeleteStringFn = unsafe extern "system" fn(string: *mut std::ffi::c_void) -> i32;
 
-    fn RoGetActivationFactory(
-        activatable_class_id: *mut std::ffi::c_void,
-        iid: *const GUID,
-        factory: *mut *mut std::ffi::c_void,
-    ) -> i32;
-}
+type RoGetActivationFactoryFn = unsafe extern "system" fn(
+    activatable_class_id: *mut std::ffi::c_void,
+    iid: *const GUID,
+    factory: *mut *mut std::ffi::c_void,
+) -> i32;
 
 // Function pointer signature for SetPersistedDefaultAudioEndpoint (Slot 25 in VTable)
 type SetPersistedDefaultAudioEndpointFn = unsafe extern "system" fn(
@@ -56,6 +53,16 @@ type GetPersistedDefaultAudioEndpointFn = unsafe extern "system" fn(
     role: i32,
     device_id: *mut PCWSTR,
 ) -> i32;
+
+#[cfg(windows)]
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn LoadLibraryA(lpLibFileName: *const u8) -> *mut std::ffi::c_void;
+    fn GetProcAddress(
+        hModule: *mut std::ffi::c_void,
+        lpProcName: *const u8,
+    ) -> Option<unsafe extern "system" fn() -> isize>;
+}
 
 // ─── Set system-wide default device ────────────────────────────────────────
 
@@ -97,16 +104,34 @@ pub fn set_default_device(_device_id: &str) -> Result<(), String> {
 
 // ─── Per-app routing ────────────────────────────────────────────────────────
 
-/// Helper to get the AudioPolicyConfig factory raw pointer
+/// Helper to get the AudioPolicyConfig factory raw pointer dynamically from combase.dll
 #[cfg(windows)]
 unsafe fn get_audio_policy_factory() -> Result<*mut std::ffi::c_void, String> {
     let _ = RoInitialize(RO_INIT_MULTITHREADED);
+
+    // Dynamically load combase.dll so we don't require combase.lib at link-time
+    let combase_name = b"combase.dll\0";
+    let h_combase = LoadLibraryA(combase_name.as_ptr());
+    if h_combase.is_null() {
+        return Err("Failed to load combase.dll".to_string());
+    }
+
+    let p_create_str = GetProcAddress(h_combase, b"WindowsCreateString\0".as_ptr())
+        .ok_or_else(|| "Failed to get WindowsCreateString from combase.dll".to_string())?;
+    let p_delete_str = GetProcAddress(h_combase, b"WindowsDeleteString\0".as_ptr())
+        .ok_or_else(|| "Failed to get WindowsDeleteString from combase.dll".to_string())?;
+    let p_get_factory = GetProcAddress(h_combase, b"RoGetActivationFactory\0".as_ptr())
+        .ok_or_else(|| "Failed to get RoGetActivationFactory from combase.dll".to_string())?;
+
+    let fn_create_string: WindowsCreateStringFn = std::mem::transmute(p_create_str);
+    let fn_delete_string: WindowsDeleteStringFn = std::mem::transmute(p_delete_str);
+    let fn_get_activation_factory: RoGetActivationFactoryFn = std::mem::transmute(p_get_factory);
 
     let class_name = "Windows.Media.Internal.AudioPolicyConfig";
     let wide_class_name: Vec<u16> = class_name.encode_utf16().collect();
     let mut hstr: *mut std::ffi::c_void = std::ptr::null_mut();
 
-    let create_hr = WindowsCreateString(
+    let create_hr = fn_create_string(
         wide_class_name.as_ptr(),
         wide_class_name.len() as u32,
         &mut hstr,
@@ -118,7 +143,7 @@ unsafe fn get_audio_policy_factory() -> Result<*mut std::ffi::c_void, String> {
     let mut factory_ptr: *mut std::ffi::c_void = std::ptr::null_mut();
 
     // Try Windows 10 IID first
-    let mut hr = RoGetActivationFactory(
+    let mut hr = fn_get_activation_factory(
         hstr,
         &IID_AUDIO_POLICY_CONFIG_WIN10,
         &mut factory_ptr,
@@ -126,14 +151,14 @@ unsafe fn get_audio_policy_factory() -> Result<*mut std::ffi::c_void, String> {
 
     // If that fails, try Windows 11 IID
     if hr < 0 || factory_ptr.is_null() {
-        hr = RoGetActivationFactory(
+        hr = fn_get_activation_factory(
             hstr,
             &IID_AUDIO_POLICY_CONFIG_WIN11,
             &mut factory_ptr,
         );
     }
 
-    WindowsDeleteString(hstr);
+    fn_delete_string(hstr);
 
     if hr < 0 || factory_ptr.is_null() {
         return Err(format!(
