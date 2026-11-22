@@ -192,6 +192,39 @@ unsafe fn get_audio_policy_factory(api: &CombaseApi) -> Result<*mut std::ffi::c_
 
 // ─── Per-app routing ────────────────────────────────────────────────────────
 
+const MMDEVAPI_TOKEN: &str = r"\\?\SWD#MMDEVAPI#";
+const DEVINTERFACE_AUDIO_RENDER: &str = "#{e6327cad-dcec-4949-ae8a-991e976a79d2}";
+const DEVINTERFACE_AUDIO_CAPTURE: &str = "#{2eef81be-33fa-4800-9670-1cd474972c3f}";
+
+/// Formats the raw CoreAudio endpoint device ID (e.g. `{0.0.0.00000000}.{...}`)
+/// into the full PnP device interface path expected by AudioPolicyConfig.
+fn pack_device_id(device_id: &str, flow: i32) -> String {
+    if device_id.is_empty() || device_id.starts_with(r"\\?\") {
+        return device_id.to_string();
+    }
+    let suffix = if flow == 0 {
+        DEVINTERFACE_AUDIO_RENDER
+    } else {
+        DEVINTERFACE_AUDIO_CAPTURE
+    };
+    format!("{}{}{}", MMDEVAPI_TOKEN, device_id, suffix)
+}
+
+/// Unpacks the full PnP device interface path back to the canonical endpoint device ID.
+fn unpack_device_id(device_id: &str) -> String {
+    let mut s = device_id;
+    if let Some(stripped) = s.strip_prefix(MMDEVAPI_TOKEN) {
+        s = stripped;
+    }
+    if let Some(stripped) = s.strip_suffix(DEVINTERFACE_AUDIO_RENDER) {
+        s = stripped;
+    }
+    if let Some(stripped) = s.strip_suffix(DEVINTERFACE_AUDIO_CAPTURE) {
+        s = stripped;
+    }
+    s.to_string()
+}
+
 /// Routes a specific process ID (PID) to a chosen audio device permanently.
 /// Uses the Windows internal WinRT activation class `Windows.Media.Internal.AudioPolicyConfig`.
 /// This matches Windows' own "App volume and device preferences" settings.
@@ -209,8 +242,12 @@ pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
         let set_persisted_fn: SetPersistedDefaultAudioEndpointFn =
             std::mem::transmute(slot25_fn_ptr);
 
-        // Create HSTRING for device_id
-        let wide_id: Vec<u16> = device_id.encode_utf16().collect();
+        // AudioPolicyConfig expects the full device interface path:
+        // \\?\SWD#MMDEVAPI#{deviceId}#{e6327cad-dcec-4949-ae8a-991e976a79d2}
+        let full_dev_id = pack_device_id(device_id, 0);
+
+        // Create HSTRING for full_dev_id
+        let wide_id: Vec<u16> = full_dev_id.encode_utf16().collect();
         let mut h_device_id: *mut std::ffi::c_void = std::ptr::null_mut();
         let hr = (api.create_string)(wide_id.as_ptr(), wide_id.len() as u32, &mut h_device_id);
         if hr < 0 || h_device_id.is_null() {
@@ -218,7 +255,7 @@ pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
         }
 
         // eRender = 0
-        // Set across all 3 roles: 0 = eConsole, 1 = eMultimedia, 2 = eCommunications
+        // Set for console (0), multimedia (1), communications (2)
         let mut any_success = false;
         for role in 0..=2 {
             let res = set_persisted_fn(factory_ptr, pid, 0, role, h_device_id);
@@ -271,7 +308,7 @@ pub fn get_persisted_device_for_pid(pid: u32) -> Option<String> {
             let raw_buffer = (api.get_string_raw_buffer)(out_hstring, &mut length);
             let s = if !raw_buffer.is_null() && length > 0 {
                 let slice = std::slice::from_raw_parts(raw_buffer, length as usize);
-                String::from_utf16(slice).ok()
+                String::from_utf16(slice).ok().map(|s| unpack_device_id(&s))
             } else {
                 None
             };
