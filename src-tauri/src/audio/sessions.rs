@@ -1,14 +1,14 @@
 use crate::models::AppSession;
 
 #[cfg(windows)]
-use crate::audio::policy_config::IAudioPolicyConfigFactory;
+use crate::audio::router::get_persisted_device_for_pid;
 #[cfg(windows)]
-use windows::core::{Interface, GUID, HSTRING, PWSTR};
+use windows::core::{Interface, PWSTR};
 #[cfg(windows)]
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 #[cfg(windows)]
 use windows::Win32::Media::Audio::{
-    eConsole, eRender, AudioSessionStateActive, AudioSessionStateExpired,
+    eRender, AudioSessionStateActive, AudioSessionStateExpired,
     IAudioSessionControl, IAudioSessionControl2, IAudioSessionEnumerator, IAudioSessionManager2,
     IMMDevice, IMMDeviceCollection, IMMDeviceEnumerator, ISimpleAudioVolume, MMDeviceEnumerator,
     DEVICE_STATE, DEVICE_STATE_ACTIVE,
@@ -23,23 +23,6 @@ use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_FORMAT,
     PROCESS_QUERY_LIMITED_INFORMATION,
 };
-
-#[cfg(windows)]
-const CLSID_AUDIO_POLICY_CONFIG: GUID =
-    GUID::from_u128(0x2a59116d_6c4f_45e0_a74f_707e3fef9258);
-
-#[cfg(windows)]
-fn get_persisted_device_for_pid(factory: &IAudioPolicyConfigFactory, pid: u32) -> Option<String> {
-    unsafe {
-        let mut hstr = HSTRING::default();
-        let hr = factory.GetPersistedDefaultAudioEndpoint(pid, eRender, eConsole, &mut hstr);
-        if hr.is_ok() && !hstr.is_empty() {
-            Some(hstr.to_string())
-        } else {
-            None
-        }
-    }
-}
 
 #[cfg(windows)]
 fn get_process_info(pid: u32) -> (String, String) {
@@ -110,10 +93,6 @@ pub fn list_sessions() -> Result<Vec<AppSession>, String> {
             .GetCount()
             .map_err(|e| format!("Failed to get device count: {:?}", e))?;
 
-        // Try to create IAudioPolicyConfigFactory once — used to read persisted per-app routing
-        let policy_factory: Option<IAudioPolicyConfigFactory> =
-            CoCreateInstance(&CLSID_AUDIO_POLICY_CONFIG, None, CLSCTX_ALL).ok();
-
         let mut sessions_map: std::collections::HashMap<u32, AppSession> =
             std::collections::HashMap::new();
 
@@ -180,9 +159,7 @@ pub fn list_sessions() -> Result<Vec<AppSession>, String> {
                 let (app_name, process_name) = get_process_info(pid);
 
                 // Prefer the persisted per-app routing device; fall back to the enumeration device
-                let resolved_device_id = policy_factory
-                    .as_ref()
-                    .and_then(|f| get_persisted_device_for_pid(f, pid))
+                let resolved_device_id = get_persisted_device_for_pid(pid)
                     .unwrap_or_else(|| device_id.clone());
 
                 // Add or update session (prefer Active state if session exists on multiple devices)

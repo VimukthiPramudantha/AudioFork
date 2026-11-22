@@ -1,23 +1,61 @@
+#![allow(unsafe_op_in_unsafe_fn)]
+
 #[cfg(windows)]
-use crate::audio::policy_config::{IAudioPolicyConfigFactory, IPolicyConfig};
+use crate::audio::policy_config::IPolicyConfig;
 #[cfg(windows)]
-use windows::core::{GUID, HSTRING, PCWSTR};
+use windows::core::{GUID, PCWSTR};
 #[cfg(windows)]
-use windows::Win32::Media::Audio::{
-    eCommunications, eConsole, eMultimedia, eRender,
-    IMMDeviceEnumerator, MMDeviceEnumerator,
-};
+use windows::Win32::Media::Audio::{eCommunications, eConsole, eMultimedia};
 #[cfg(windows)]
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
 };
+#[cfg(windows)]
+use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
 
 #[cfg(windows)]
 const CLSID_POLICY_CONFIG_CLIENT: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
 
+// Windows 10 IAudioPolicyConfig IID:
+const IID_AUDIO_POLICY_CONFIG_WIN10: GUID = GUID::from_u128(0x2a59116d_6c4f_45e0_a74f_707e3fef9258);
+// Windows 11 (21H2+) IAudioPolicyConfig IID:
+const IID_AUDIO_POLICY_CONFIG_WIN11: GUID = GUID::from_u128(0xab3d4648_e242_459f_b02f_541c70306324);
+
 #[cfg(windows)]
-const CLSID_AUDIO_POLICY_CONFIG: GUID =
-    GUID::from_u128(0x2a59116d_6c4f_45e0_a74f_707e3fef9258);
+#[link(name = "combase")]
+unsafe extern "system" {
+    fn WindowsCreateString(
+        source_string: *const u16,
+        length: u32,
+        string: *mut *mut std::ffi::c_void,
+    ) -> i32;
+
+    fn WindowsDeleteString(string: *mut std::ffi::c_void) -> i32;
+
+    fn RoGetActivationFactory(
+        activatable_class_id: *mut std::ffi::c_void,
+        iid: *const GUID,
+        factory: *mut *mut std::ffi::c_void,
+    ) -> i32;
+}
+
+// Function pointer signature for SetPersistedDefaultAudioEndpoint (Slot 25 in VTable)
+type SetPersistedDefaultAudioEndpointFn = unsafe extern "system" fn(
+    this: *mut std::ffi::c_void,
+    process_id: u32,
+    flow: i32,  // 0 = eRender
+    role: i32,  // 0 = eConsole, 1 = eMultimedia, 2 = eCommunications
+    device_id: PCWSTR,
+) -> i32;
+
+// Function pointer signature for GetPersistedDefaultAudioEndpoint (Slot 26 in VTable)
+type GetPersistedDefaultAudioEndpointFn = unsafe extern "system" fn(
+    this: *mut std::ffi::c_void,
+    process_id: u32,
+    flow: i32,
+    role: i32,
+    device_id: *mut PCWSTR,
+) -> i32;
 
 // ─── Set system-wide default device ────────────────────────────────────────
 
@@ -59,106 +97,144 @@ pub fn set_default_device(_device_id: &str) -> Result<(), String> {
 
 // ─── Per-app routing ────────────────────────────────────────────────────────
 
-/// Try the IAudioPolicyConfigFactory (Windows 10 1803+) approach first.
-/// If it fails or returns an error HRESULT, fall back to temporarily making
-/// the target device the system default — which causes apps like Chrome,
-/// Spotify, VLC etc. to migrate their active WASAPI streams automatically.
+/// Helper to get the AudioPolicyConfig factory raw pointer
+#[cfg(windows)]
+unsafe fn get_audio_policy_factory() -> Result<*mut std::ffi::c_void, String> {
+    let _ = RoInitialize(RO_INIT_MULTITHREADED);
+
+    let class_name = "Windows.Media.Internal.AudioPolicyConfig";
+    let wide_class_name: Vec<u16> = class_name.encode_utf16().collect();
+    let mut hstr: *mut std::ffi::c_void = std::ptr::null_mut();
+
+    let create_hr = WindowsCreateString(
+        wide_class_name.as_ptr(),
+        wide_class_name.len() as u32,
+        &mut hstr,
+    );
+    if create_hr < 0 || hstr.is_null() {
+        return Err(format!("WindowsCreateString failed: 0x{:08X}", create_hr as u32));
+    }
+
+    let mut factory_ptr: *mut std::ffi::c_void = std::ptr::null_mut();
+
+    // Try Windows 10 IID first
+    let mut hr = RoGetActivationFactory(
+        hstr,
+        &IID_AUDIO_POLICY_CONFIG_WIN10,
+        &mut factory_ptr,
+    );
+
+    // If that fails, try Windows 11 IID
+    if hr < 0 || factory_ptr.is_null() {
+        hr = RoGetActivationFactory(
+            hstr,
+            &IID_AUDIO_POLICY_CONFIG_WIN11,
+            &mut factory_ptr,
+        );
+    }
+
+    WindowsDeleteString(hstr);
+
+    if hr < 0 || factory_ptr.is_null() {
+        return Err(format!(
+            "RoGetActivationFactory(Windows.Media.Internal.AudioPolicyConfig) failed: HRESULT 0x{:08X}",
+            hr as u32
+        ));
+    }
+
+    Ok(factory_ptr)
+}
+
+/// Routes a specific process ID (PID) to a chosen audio device permanently.
+/// Uses the Windows internal WinRT activation class `Windows.Media.Internal.AudioPolicyConfig`.
+/// This matches Windows' own "App volume and device preferences" settings.
 #[cfg(windows)]
 pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
-    let factory_result = try_policy_config_factory(pid, device_id);
-
-    match factory_result {
-        Ok(()) => Ok(()),
-        Err(factory_err) => {
-            // Fall back: temporarily set system default to the target device.
-            // Most apps (Chrome, Spotify, VLC …) respond to OnDefaultDeviceChanged
-            // and migrate their WASAPI streams within ~200 ms.
-            eprintln!(
-                "[AudioFork] IAudioPolicyConfigFactory failed ({}), using fallback",
-                factory_err
-            );
-            fallback_set_default_then_restore(device_id)
-        }
-    }
-}
-
-/// Attempt routing via the undocumented IAudioPolicyConfigFactory COM interface.
-/// This is what Windows' own "App volume and device preferences" panel uses.
-#[cfg(windows)]
-fn try_policy_config_factory(pid: u32, device_id: &str) -> Result<(), String> {
     unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let factory_ptr = get_audio_policy_factory()?;
 
-        let factory: IAudioPolicyConfigFactory =
-            CoCreateInstance(&CLSID_AUDIO_POLICY_CONFIG, None, CLSCTX_ALL).map_err(|e| {
-                format!("CoCreateInstance(IAudioPolicyConfigFactory) failed: {:?}", e)
-            })?;
+        // Read VTable pointer from the COM interface instance
+        let vtable_ptr = *(factory_ptr as *const *const usize);
 
-        let hstr = HSTRING::from(device_id);
+        // Slot 25: SetPersistedDefaultAudioEndpoint
+        let slot25_fn_ptr = *vtable_ptr.add(25);
+        let set_persisted_fn: SetPersistedDefaultAudioEndpointFn =
+            std::mem::transmute(slot25_fn_ptr);
 
-        factory
-            .SetPersistedDefaultAudioEndpoint(pid, eRender, eConsole, hstr.clone())
-            .ok()
-            .map_err(|e| format!("SetPersisted(eConsole) pid={} err={:?}", pid, e))?;
+        // Convert device_id to null-terminated wide string
+        let mut wide_id: Vec<u16> = device_id.encode_utf16().collect();
+        wide_id.push(0);
+        let pcwstr = PCWSTR(wide_id.as_ptr());
 
-        factory
-            .SetPersistedDefaultAudioEndpoint(pid, eRender, eMultimedia, hstr.clone())
-            .ok()
-            .map_err(|e| format!("SetPersisted(eMultimedia) pid={} err={:?}", pid, e))?;
+        // eRender = 0
+        // Set across all 3 roles: 0 = eConsole, 1 = eMultimedia, 2 = eCommunications
+        let mut any_success = false;
+        for role in 0..=2 {
+            let res = set_persisted_fn(factory_ptr, pid, 0, role, pcwstr);
+            if res >= 0 {
+                any_success = true;
+            } else {
+                eprintln!(
+                    "[AudioFork] SetPersistedDefaultAudioEndpoint failed for PID {} role {}: HRESULT 0x{:08X}",
+                    pid, role, res as u32
+                );
+            }
+        }
 
-        factory
-            .SetPersistedDefaultAudioEndpoint(pid, eRender, eCommunications, hstr)
-            .ok()
-            .map_err(|e| format!("SetPersisted(eCommunications) pid={} err={:?}", pid, e))?;
+        // Release the factory COM reference (IUnknown::Release is Slot 2)
+        let release_fn_ptr = *vtable_ptr.add(2);
+        let release_fn: unsafe extern "system" fn(*mut std::ffi::c_void) -> u32 =
+            std::mem::transmute(release_fn_ptr);
+        release_fn(factory_ptr);
 
-        CoUninitialize();
-        Ok(())
+        if any_success {
+            println!("[AudioFork] Successfully routed PID {} to device {}", pid, device_id);
+            Ok(())
+        } else {
+            Err(format!("SetPersistedDefaultAudioEndpoint failed for PID {}", pid))
+        }
     }
 }
 
-/// Fallback: get the current default device ID, set target as default (this triggers
-/// IMMNotificationClient::OnDefaultDeviceChanged in all audio-producing processes,
-/// which causes them to migrate their streams), then restore the original default
-/// in a background thread after 800 ms so other apps aren't disrupted for long.
+/// Helper function to read the persisted default device for a PID (used by sessions.rs)
 #[cfg(windows)]
-fn fallback_set_default_then_restore(target_device_id: &str) -> Result<(), String> {
-    use windows::Win32::System::Com::CoTaskMemFree;
+pub fn get_persisted_device_for_pid(pid: u32) -> Option<String> {
+    unsafe {
+        let factory_ptr = get_audio_policy_factory().ok()?;
 
-    // 1. Read the current default render device so we can restore it
-    let original_id: Option<String> = unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let vtable_ptr = *(factory_ptr as *const *const usize);
+        let slot26_fn_ptr = *vtable_ptr.add(26);
+        let get_persisted_fn: GetPersistedDefaultAudioEndpointFn =
+            std::mem::transmute(slot26_fn_ptr);
 
-        let result = CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL)
-            .ok()
-            .and_then(|e| e.GetDefaultAudioEndpoint(eRender, eConsole).ok())
-            .and_then(|dev| dev.GetId().ok())
-            .map(|pwstr| {
-                let s = pwstr.to_string().unwrap_or_default();
-                CoTaskMemFree(Some(pwstr.as_ptr().cast()));
-                s
-            });
+        let mut out_pcwstr = PCWSTR::null();
+        // eRender = 0, eConsole = 0
+        let res = get_persisted_fn(factory_ptr, pid, 0, 0, &mut out_pcwstr);
 
-        CoUninitialize();
+        let result = if res >= 0 && !out_pcwstr.is_null() {
+            let s = out_pcwstr.to_string().ok();
+            windows::Win32::System::Com::CoTaskMemFree(Some(out_pcwstr.as_ptr().cast()));
+            s
+        } else {
+            None
+        };
+
+        // Release the factory
+        let release_fn_ptr = *vtable_ptr.add(2);
+        let release_fn: unsafe extern "system" fn(*mut std::ffi::c_void) -> u32 =
+            std::mem::transmute(release_fn_ptr);
+        release_fn(factory_ptr);
+
         result
-    };
-
-    // 2. Set target device as system default (immediately moves streams)
-    set_default_device(target_device_id)?;
-
-    // 3. Restore original default after 800 ms on a background thread
-    if let Some(orig) = original_id {
-        if orig != target_device_id {
-            std::thread::spawn(move || {
-                std::thread::sleep(std::time::Duration::from_millis(800));
-                let _ = set_default_device(&orig);
-            });
-        }
     }
-
-    Ok(())
 }
 
 #[cfg(not(windows))]
 pub fn route_pid_to_device(_pid: u32, _device_id: &str) -> Result<(), String> {
     Err("Per-app audio routing is only supported on Windows".to_string())
+}
+
+#[cfg(not(windows))]
+pub fn get_persisted_device_for_pid(_pid: u32) -> Option<String> {
+    None
 }
