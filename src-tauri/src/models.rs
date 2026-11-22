@@ -21,4 +21,5 @@ pub struct AppSession {
     pub volume: f32,
     pub is_muted: bool,
     pub current_device_id: Option<String>,
+    pub state: String, // "Active", "Inactive", "Expired"
 }

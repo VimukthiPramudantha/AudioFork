@@ -16,13 +16,22 @@ export const AppSessionRow: React.FC<AppSessionRowProps> = ({
   onVolumeChange,
   onToggleMute,
 }) => {
+  const isPlaying = session.state === "Active";
+
   return (
-    <div className="app-session-row">
+    <div className={`app-session-row ${isPlaying ? "session-active" : "session-inactive"}`}>
       <div className="app-info">
         <span className="app-icon">{session.icon || "🎵"}</span>
         <div className="app-details">
-          <span className="app-name">{session.appName || session.processName}</span>
-          <span className="app-pid">PID: {session.pid}</span>
+          <div className="app-title-line">
+            <span className="app-name">{session.appName || session.processName}</span>
+            <span className={`badge-session-state ${isPlaying ? "badge-playing" : "badge-idle"}`}>
+              {isPlaying ? "PLAYING AUDIO" : "IDLE"}
+            </span>
+          </div>
+          <span className="app-process-info">
+            {session.processName} • PID: {session.pid}
+          </span>
         </div>
       </div>
 
@@ -30,6 +39,7 @@ export const AppSessionRow: React.FC<AppSessionRowProps> = ({
         <button
           className={`btn-mute ${session.isMuted ? "muted" : ""}`}
           onClick={() => onToggleMute(session.pid, session.isMuted)}
+          title={session.isMuted ? "Unmute Application" : "Mute Application"}
         >
           {session.isMuted ? "🔇" : "🔊"}
         </button>
@@ -42,6 +52,7 @@ export const AppSessionRow: React.FC<AppSessionRowProps> = ({
           value={session.volume}
           onChange={(e) => onVolumeChange(session.pid, parseFloat(e.target.value))}
           className="volume-slider"
+          title={`Volume: ${Math.round(session.volume * 100)}%`}
         />
         <span className="volume-label">{Math.round(session.volume * 100)}%</span>
 
@@ -51,7 +62,7 @@ export const AppSessionRow: React.FC<AppSessionRowProps> = ({
           className="device-select"
         >
           <option value="" disabled>
-            Select Device
+            Default Output Device
           </option>
           {devices.map((device) => (
             <option key={device.id} value={device.id}>

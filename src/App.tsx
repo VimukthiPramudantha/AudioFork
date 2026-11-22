@@ -18,6 +18,12 @@ function App() {
   const [sessions, setSessions] = useState<AppSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [showAllDevices, setShowAllDevices] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
+
+  const showToast = (msg: string, ok = true) => {
+    setToast({ msg, ok });
+    setTimeout(() => setToast(null), 3500);
+  };
 
   const refreshAudioData = useCallback(async () => {
     setLoading(true);
@@ -37,6 +43,16 @@ function App() {
 
   useEffect(() => {
     refreshAudioData();
+    // Auto-refresh sessions every 3 seconds to catch newly launched audio apps
+    const interval = setInterval(async () => {
+      try {
+        const fetchedSessions = await getAppSessions();
+        setSessions(fetchedSessions);
+      } catch (err) {
+        console.error("Auto-refresh sessions failed:", err);
+      }
+    }, 3000);
+    return () => clearInterval(interval);
   }, [refreshAudioData]);
 
   const handleSetDefault = async (deviceId: string) => {
@@ -54,8 +70,11 @@ function App() {
   const handleRoute = async (pid: number, deviceId: string) => {
     try {
       await routeAppToDevice(pid, deviceId);
+      showToast("Audio routed successfully ✓");
       await refreshAudioData();
     } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showToast(`Routing failed: ${msg}`, false);
       console.error(`Failed to route PID ${pid} to device ${deviceId}:`, err);
     }
   };
@@ -83,13 +102,17 @@ function App() {
     }
   };
 
-  // Filter playback devices for session router dropdown
   const playbackDevices = devices.filter(
     (d) => d.deviceType === "render" && (showAllDevices || d.state === "Active")
   );
 
   return (
     <div className="audio-router-app">
+      {toast && (
+        <div className={`toast ${toast.ok ? "toast-ok" : "toast-err"}`}>
+          {toast.msg}
+        </div>
+      )}
       <DeviceHeader
         devices={devices}
         onRefresh={refreshAudioData}
@@ -106,7 +129,10 @@ function App() {
         />
 
         <div className="sessions-section">
-          <h2>Application Audio Routing</h2>
+          <div className="section-header">
+            <h2>Applications Using Sound ({sessions.length})</h2>
+            <span className="live-tag">● Live monitoring</span>
+          </div>
           <AppSessionList
             sessions={sessions}
             devices={playbackDevices}

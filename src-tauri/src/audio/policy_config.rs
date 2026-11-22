@@ -4,7 +4,6 @@
 use windows::core::{HRESULT, PCWSTR};
 use windows::Win32::Media::Audio::ERole;
 
-// COM Interface definition for IPolicyConfig (Windows 10 / 11)
 #[windows::core::interface("f8679f50-850a-41cf-9c72-430f290290c8")]
 pub unsafe trait IPolicyConfig: windows::core::IUnknown {
     pub fn GetMixFormat(&self) -> HRESULT;
