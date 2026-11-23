@@ -4,6 +4,8 @@ import { AudioDevice, AppSession } from "./types/audio";
 import {
   getAudioDevices,
   setDefaultAudioDevice,
+  setDeviceVolume,
+  setDeviceMute,
   getAppSessions,
   routeAppToDevice,
   setAppVolume,
@@ -43,15 +45,19 @@ function App() {
 
   useEffect(() => {
     refreshAudioData();
-    // Auto-refresh sessions every 3 seconds to catch newly launched audio apps
+    // Auto-refresh devices and sessions every 2 seconds to keep volumes, devices, and sessions live
     const interval = setInterval(async () => {
       try {
-        const fetchedSessions = await getAppSessions();
+        const [fetchedDevices, fetchedSessions] = await Promise.all([
+          getAudioDevices(),
+          getAppSessions(),
+        ]);
+        setDevices(fetchedDevices);
         setSessions(fetchedSessions);
       } catch (err) {
-        console.error("Auto-refresh sessions failed:", err);
+        console.error("Auto-refresh audio data failed:", err);
       }
-    }, 3000);
+    }, 2000);
     return () => clearInterval(interval);
   }, [refreshAudioData]);
 
@@ -102,6 +108,29 @@ function App() {
     }
   };
 
+  const handleDeviceVolumeChange = async (deviceId: string, volume: number) => {
+    try {
+      await setDeviceVolume(deviceId, volume);
+      setDevices((prev) =>
+        prev.map((d) => (d.id === deviceId ? { ...d, volume } : d))
+      );
+    } catch (err) {
+      console.error(`Failed to set volume for device ${deviceId}:`, err);
+    }
+  };
+
+  const handleDeviceToggleMute = async (deviceId: string, currentMuted: boolean) => {
+    try {
+      const newMute = !currentMuted;
+      await setDeviceMute(deviceId, newMute);
+      setDevices((prev) =>
+        prev.map((d) => (d.id === deviceId ? { ...d, isMuted: newMute } : d))
+      );
+    } catch (err) {
+      console.error(`Failed to toggle mute for device ${deviceId}:`, err);
+    }
+  };
+
   const playbackDevices = devices.filter(
     (d) => d.deviceType === "render" && (showAllDevices || d.state === "Active")
   );
@@ -126,6 +155,8 @@ function App() {
           devices={devices}
           showAllDevices={showAllDevices}
           onSetDefault={handleSetDefault}
+          onDeviceVolumeChange={handleDeviceVolumeChange}
+          onDeviceToggleMute={handleDeviceToggleMute}
         />
 
         <div className="sessions-section">

@@ -5,12 +5,16 @@ interface DeviceListProps {
   devices: AudioDevice[];
   showAllDevices: boolean;
   onSetDefault: (deviceId: string) => void;
+  onDeviceVolumeChange?: (deviceId: string, volume: number) => void;
+  onDeviceToggleMute?: (deviceId: string, currentMuted: boolean) => void;
 }
 
 export const DeviceList: React.FC<DeviceListProps> = ({
   devices,
   showAllDevices,
   onSetDefault,
+  onDeviceVolumeChange,
+  onDeviceToggleMute,
 }) => {
   const filteredDevices = showAllDevices
     ? devices
@@ -49,6 +53,35 @@ export const DeviceList: React.FC<DeviceListProps> = ({
           </span>
         </div>
       </div>
+      {d.state === "Active" && d.volume !== undefined && d.volume !== null && (
+        <div className="device-volume-control">
+          {onDeviceToggleMute && (
+            <button
+              className={`btn-device-mute ${d.isMuted ? "muted" : ""}`}
+              onClick={() => onDeviceToggleMute(d.id, !!d.isMuted)}
+              title={d.isMuted ? "Unmute Device" : "Mute Device"}
+            >
+              {d.isMuted ? "🔇" : "🔊"}
+            </button>
+          )}
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value={d.volume}
+            onChange={(e) =>
+              onDeviceVolumeChange &&
+              onDeviceVolumeChange(d.id, parseFloat(e.target.value))
+            }
+            className="device-volume-slider"
+            title={`System Volume: ${Math.round(d.volume * 100)}%`}
+          />
+          <span className="device-volume-label">
+            {Math.round(d.volume * 100)}%
+          </span>
+        </div>
+      )}
       <div className="device-card-actions">
         {d.isDefault ? (
           <span className="current-default-indicator">Active Default</span>
