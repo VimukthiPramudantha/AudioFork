@@ -11,6 +11,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_audio_devices,
             set_default_audio_device,
+            set_device_volume,
+            set_device_mute,
             get_app_sessions,
             route_app_to_device,
             set_app_volume,

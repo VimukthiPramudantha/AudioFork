@@ -9,6 +9,8 @@ pub struct AudioDevice {
     pub device_type: String, // "render" (Playback) or "capture" (Recording)
     pub state: String,       // "Active", "Disabled", "NotPresent", "Unplugged"
     pub icon: Option<String>,
+    pub volume: Option<f32>,
+    pub is_muted: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
