@@ -9,6 +9,14 @@ export async function setDefaultAudioDevice(deviceId: string): Promise<void> {
   return await invoke<void>("set_default_audio_device", { deviceId });
 }
 
+export async function setDeviceVolume(deviceId: string, volume: number): Promise<void> {
+  return await invoke<void>("set_device_volume", { deviceId, volume });
+}
+
+export async function setDeviceMute(deviceId: string, mute: boolean): Promise<void> {
+  return await invoke<void>("set_device_mute", { deviceId, mute });
+}
+
 export async function getAppSessions(): Promise<AppSession[]> {
   return await invoke<AppSession[]>("get_app_sessions");
 }

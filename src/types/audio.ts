@@ -8,6 +8,8 @@ export interface AudioDevice {
   deviceType: DeviceType;
   state: DeviceState;
   icon?: string;
+  volume?: number; // 0.0 to 1.0 (device master volume)
+  isMuted?: boolean;
 }
 
 export interface AppSession {
