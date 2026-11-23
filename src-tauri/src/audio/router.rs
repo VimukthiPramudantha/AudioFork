@@ -107,7 +107,6 @@ pub fn set_default_device(_device_id: &str) -> Result<(), String> {
     Err("Setting default audio device is only supported on Windows".to_string())
 }
 
-// ─── Combase Dynamically Loaded Functions ───────────────────────────────────
 
 #[cfg(windows)]
 struct CombaseApi {
