@@ -12,6 +12,16 @@ pub fn set_default_audio_device(device_id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn set_device_volume(device_id: String, volume: f32) -> Result<(), String> {
+    devices::set_device_volume(&device_id, volume)
+}
+
+#[tauri::command]
+pub fn set_device_mute(device_id: String, mute: bool) -> Result<(), String> {
+    devices::set_device_mute(&device_id, mute)
+}
+
+#[tauri::command]
 pub fn get_app_sessions() -> Result<Vec<AppSession>, String> {
     sessions::list_sessions()
 }

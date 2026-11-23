@@ -3,6 +3,7 @@ use crate::models::AudioDevice;
 #[cfg(windows)]
 pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
     use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
+    use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
     use windows::Win32::Media::Audio::{
         eAll, eCapture, eMultimedia, eRender, IMMDevice, IMMDeviceCollection, IMMDeviceEnumerator,
         MMDeviceEnumerator, DEVICE_STATE, DEVICE_STATEMASK_ALL, DEVICE_STATE_ACTIVE,
@@ -115,6 +116,19 @@ pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
                 default_render_id.as_deref() == Some(&id_str)
             };
 
+            // Query device master volume & mute status (for active devices)
+            let (volume, is_muted) = if state_val == DEVICE_STATE_ACTIVE {
+                if let Ok(endpoint_volume) = device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) {
+                    let vol = endpoint_volume.GetMasterVolumeLevelScalar().ok();
+                    let muted = endpoint_volume.GetMute().ok().map(|m| m.as_bool());
+                    (vol, muted)
+                } else {
+                    (None, None)
+                }
+            } else {
+                (None, None)
+            };
+
             devices.push(AudioDevice {
                 id: id_str,
                 name: friendly_name,
@@ -122,6 +136,8 @@ pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
                 device_type: device_type.to_string(),
                 state: state_str.to_string(),
                 icon: None,
+                volume,
+                is_muted,
             });
         }
 
@@ -134,4 +150,83 @@ pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
 #[cfg(not(windows))]
 pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
     Err("Audio device detection is only supported on Windows".to_string())
+}
+
+#[cfg(windows)]
+pub fn set_device_volume(device_id: &str, volume: f32) -> Result<(), String> {
+    use windows::core::HSTRING;
+    use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+    use windows::Win32::Media::Audio::{IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator};
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
+    };
+
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+                .map_err(|e| format!("Failed to create MMDeviceEnumerator: {:?}", e))?;
+
+        let hstring = HSTRING::from(device_id);
+        let device: IMMDevice = enumerator
+            .GetDevice(&hstring)
+            .map_err(|e| format!("Failed to get device {}: {:?}", device_id, e))?;
+
+        let endpoint_volume: IAudioEndpointVolume = device
+            .Activate(CLSCTX_ALL, None)
+            .map_err(|e| format!("Failed to activate IAudioEndpointVolume: {:?}", e))?;
+
+        let clamped = volume.clamp(0.0, 1.0);
+        endpoint_volume
+            .SetMasterVolumeLevelScalar(clamped, std::ptr::null())
+            .map_err(|e| format!("Failed to set master volume: {:?}", e))?;
+
+        CoUninitialize();
+        Ok(())
+    }
+}
+
+#[cfg(not(windows))]
+pub fn set_device_volume(_device_id: &str, _volume: f32) -> Result<(), String> {
+    Err("Setting device volume is only supported on Windows".to_string())
+}
+
+#[cfg(windows)]
+pub fn set_device_mute(device_id: &str, mute: bool) -> Result<(), String> {
+    use windows::core::HSTRING;
+    use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+    use windows::Win32::Media::Audio::{IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator};
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
+    };
+
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+                .map_err(|e| format!("Failed to create MMDeviceEnumerator: {:?}", e))?;
+
+        let hstring = HSTRING::from(device_id);
+        let device: IMMDevice = enumerator
+            .GetDevice(&hstring)
+            .map_err(|e| format!("Failed to get device {}: {:?}", device_id, e))?;
+
+        let endpoint_volume: IAudioEndpointVolume = device
+            .Activate(CLSCTX_ALL, None)
+            .map_err(|e| format!("Failed to activate IAudioEndpointVolume: {:?}", e))?;
+
+        endpoint_volume
+            .SetMute(mute, std::ptr::null())
+            .map_err(|e| format!("Failed to set mute: {:?}", e))?;
+
+        CoUninitialize();
+        Ok(())
+    }
+}
+
+#[cfg(not(windows))]
+pub fn set_device_mute(_device_id: &str, _mute: bool) -> Result<(), String> {
+    Err("Setting device mute is only supported on Windows".to_string())
 }
