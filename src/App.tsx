@@ -177,49 +177,43 @@ function App() {
         onToggleShowAll={() => setShowAllDevices((prev) => !prev)}
       />
 
-      <div className="app-layout-with-sidebar">
-        <aside className="app-sidebar">
-          <div className="sidebar-sticky-wrapper">
-            <MenuBar
-              items={menuItems}
-              activeIndex={tabIndexMap[activeTab]}
-              onSelect={(_idx, item) => setActiveTab((item.id as NavTab) || "all")}
-              orientation="vertical"
+      <main className="content">
+        {loading && <div className="loading-bar">Updating audio configuration...</div>}
+
+        {(activeTab === "all" || activeTab === "sounds" || activeTab === "mic") && (
+          <DeviceList
+            devices={devices}
+            showAllDevices={showAllDevices}
+            filterType={activeTab}
+            onSetDefault={handleSetDefault}
+            onDeviceVolumeChange={handleDeviceVolumeChange}
+            onDeviceToggleMute={handleDeviceToggleMute}
+          />
+        )}
+
+        {(activeTab === "all" || activeTab === "apps") && (
+          <div className="sessions-section">
+            <div className="section-header">
+              <h2>Applications Using Sound ({sessions.length})</h2>
+              <span className="live-tag">● Live monitoring</span>
+            </div>
+            <AppSessionList
+              sessions={sessions}
+              devices={playbackDevices}
+              onRoute={handleRoute}
+              onVolumeChange={handleVolumeChange}
+              onToggleMute={handleToggleMute}
             />
           </div>
-        </aside>
+        )}
+      </main>
 
-        <main className="content">
-          {loading && <div className="loading-bar">Updating audio configuration...</div>}
-
-          {(activeTab === "all" || activeTab === "sounds" || activeTab === "mic") && (
-            <DeviceList
-              devices={devices}
-              showAllDevices={showAllDevices}
-              filterType={activeTab}
-              onSetDefault={handleSetDefault}
-              onDeviceVolumeChange={handleDeviceVolumeChange}
-              onDeviceToggleMute={handleDeviceToggleMute}
-            />
-          )}
-
-          {(activeTab === "all" || activeTab === "apps") && (
-            <div className="sessions-section">
-              <div className="section-header">
-                <h2>Applications Using Sound ({sessions.length})</h2>
-                <span className="live-tag">● Live monitoring</span>
-              </div>
-              <AppSessionList
-                sessions={sessions}
-                devices={playbackDevices}
-                onRoute={handleRoute}
-                onVolumeChange={handleVolumeChange}
-                onToggleMute={handleToggleMute}
-              />
-            </div>
-          )}
-        </main>
-      </div>
+      {/* Floating Bottom Menu Bar with hover tooltips */}
+      <MenuBar
+        items={menuItems}
+        activeIndex={tabIndexMap[activeTab]}
+        onSelect={(_idx, item) => setActiveTab((item.id as NavTab) || "all")}
+      />
     </div>
   );
 }

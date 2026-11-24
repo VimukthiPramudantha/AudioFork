@@ -14,7 +14,6 @@ export interface MenuBarProps {
   activeIndex?: number;
   onSelect?: (index: number, item: MenuItem) => void;
   className?: string;
-  orientation?: "horizontal" | "vertical";
 }
 
 export const MenuBar: React.FC<MenuBarProps> = ({
@@ -22,7 +21,6 @@ export const MenuBar: React.FC<MenuBarProps> = ({
   activeIndex: controlledIndex,
   onSelect,
   className = "",
-  orientation = "vertical",
 }) => {
   const [internalActive, setInternalActive] = useState(0);
   const activeIndex = controlledIndex !== undefined ? controlledIndex : internalActive;
@@ -41,11 +39,11 @@ export const MenuBar: React.FC<MenuBarProps> = ({
 
   return (
     <nav
-      className={`bottom-menu-bar ${orientation === "vertical" ? "orientation-vertical" : "orientation-horizontal"} ${className}`}
+      className={`bottom-menu-container ${className}`}
       role="tablist"
       aria-label="Navigation"
     >
-      <div className="menu-bar-inner">
+      <div className="bottom-menu-dock">
         {items.map((item, index) => {
           const isActive = index === activeIndex;
           const Icon = item.icon;
@@ -55,18 +53,24 @@ export const MenuBar: React.FC<MenuBarProps> = ({
               role="tab"
               aria-selected={isActive}
               tabIndex={0}
-              className={`menu-bar-item ${isActive ? "active" : ""}`}
+              className={`bottom-menu-item ${isActive ? "active" : ""}`}
               onClick={() => handleClick(index, item)}
-              title={item.label}
+              aria-label={item.label}
             >
-              <div className="menu-bar-icon-wrapper">
-                <Icon className="menu-bar-icon" />
+              <div className="bottom-menu-icon-wrapper">
+                <Icon className="bottom-menu-icon" />
                 {item.badge !== undefined && (
-                  <span className="menu-bar-badge">{item.badge}</span>
+                  <span className="bottom-menu-badge">{item.badge}</span>
                 )}
               </div>
-              <span className="menu-bar-label">{item.label}</span>
-              {isActive && <span className="menu-bar-active-indicator" />}
+
+              {/* Tooltip on hover */}
+              <span className="bottom-menu-tooltip" role="tooltip">
+                {item.label}
+              </span>
+
+              {/* Active dot indicator */}
+              {isActive && <span className="bottom-menu-active-dot" />}
             </button>
           );
         })}
