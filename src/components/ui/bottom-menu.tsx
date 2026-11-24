@@ -59,10 +59,12 @@ export const MenuBar: React.FC<MenuBarProps> = ({
             >
               <div className="bottom-menu-icon-wrapper">
                 <Icon className="bottom-menu-icon" />
-                {item.badge !== undefined && (
-                  <span className="bottom-menu-badge">{item.badge}</span>
-                )}
               </div>
+
+              {/* Top-right corner badge */}
+              {item.badge !== undefined && (
+                <span className="bottom-menu-badge">{item.badge}</span>
+              )}
 
               {/* Tooltip on hover */}
               <span className="bottom-menu-tooltip" role="tooltip">
