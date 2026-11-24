@@ -120,32 +120,56 @@
   box-shadow: 0 0 6px #3b82f6;
 }
 
-/* Small badge on top right corner */
+/* Subtle outlined badge on top right corner (transparent background) */
 .bottom-menu-badge {
   position: absolute;
-  top: 1px;
-  right: 1px;
-  min-width: 15px;
-  height: 15px;
+  top: 2px;
+  right: 2px;
+  min-width: 14px;
+  height: 14px;
   padding: 0 3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.58rem;
+  font-size: 0.80rem;
   font-weight: 700;
   line-height: 1;
   border-radius: 9999px;
-  background: #2563eb;
-  color: #ffffff;
-  border: 1.5px solid #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  background: transparent;
+  color: #64748b;
+  /* border: 1px solid rgba(100, 116, 139, 0.45); */
   pointer-events: none;
+  transition: all 0.2s ease;
 }
 
 @media (prefers-color-scheme: dark) {
   .bottom-menu-badge {
-    border-color: #1a1d24;
-    background: #3b82f6;
+    color: #94a3b8;
+    border-color: rgba(148, 163, 184, 0.4);
+  }
+}
+
+.bottom-menu-item:hover .bottom-menu-badge {
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  .bottom-menu-item:hover .bottom-menu-badge {
+    color: #f8fafc;
+    border-color: rgba(248, 250, 252, 0.6);
+  }
+}
+
+.bottom-menu-item.active .bottom-menu-badge {
+  color: #2563eb;
+  border-color: #2563eb;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bottom-menu-item.active .bottom-menu-badge {
+    color: #60a5fa;
+    border-color: #60a5fa;
   }
 }
 
