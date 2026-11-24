@@ -4,6 +4,7 @@ import { AudioDevice } from "../types/audio";
 interface DeviceListProps {
   devices: AudioDevice[];
   showAllDevices: boolean;
+  filterType?: "all" | "sounds" | "mic";
   onSetDefault: (deviceId: string) => void;
   onDeviceVolumeChange?: (deviceId: string, volume: number) => void;
   onDeviceToggleMute?: (deviceId: string, currentMuted: boolean) => void;
@@ -12,6 +13,7 @@ interface DeviceListProps {
 export const DeviceList: React.FC<DeviceListProps> = ({
   devices,
   showAllDevices,
+  filterType = "all",
   onSetDefault,
   onDeviceVolumeChange,
   onDeviceToggleMute,
@@ -22,6 +24,9 @@ export const DeviceList: React.FC<DeviceListProps> = ({
 
   const playbackDevices = filteredDevices.filter((d) => d.deviceType === "render");
   const captureDevices = filteredDevices.filter((d) => d.deviceType === "capture");
+
+  const showPlayback = filterType === "all" || filterType === "sounds";
+  const showCapture = filterType === "all" || filterType === "mic";
 
   const getDeviceIcon = (device: AudioDevice) => {
     if (device.deviceType === "capture") return "🎙️";
@@ -105,25 +110,33 @@ export const DeviceList: React.FC<DeviceListProps> = ({
 
   return (
     <div className="devices-section">
-      <h2>Connected & Discovered Audio Devices ({filteredDevices.length})</h2>
+      <h2>
+        {filterType === "sounds" && `Playback & Sound Outputs (${playbackDevices.length})`}
+        {filterType === "mic" && `Microphone & Input Devices (${captureDevices.length})`}
+        {filterType === "all" && `Connected & Discovered Audio Devices (${filteredDevices.length})`}
+      </h2>
 
-      <div className="devices-category">
-        <h3>Playback Devices (Speakers, Headphones, Monitors)</h3>
-        {playbackDevices.length === 0 ? (
-          <p className="empty-sub">No playback devices found.</p>
-        ) : (
-          <div className="device-grid">{playbackDevices.map(renderCard)}</div>
-        )}
-      </div>
+      {showPlayback && (
+        <div className="devices-category">
+          <h3>Playback Devices (Speakers, Headphones, Monitors)</h3>
+          {playbackDevices.length === 0 ? (
+            <p className="empty-sub">No playback devices found.</p>
+          ) : (
+            <div className="device-grid">{playbackDevices.map(renderCard)}</div>
+          )}
+        </div>
+      )}
 
-      <div className="devices-category">
-        <h3>Recording Devices (Microphones, Line-in)</h3>
-        {captureDevices.length === 0 ? (
-          <p className="empty-sub">No recording devices found.</p>
-        ) : (
-          <div className="device-grid">{captureDevices.map(renderCard)}</div>
-        )}
-      </div>
+      {showCapture && (
+        <div className="devices-category">
+          <h3>Recording Devices (Microphones, Line-in)</h3>
+          {captureDevices.length === 0 ? (
+            <p className="empty-sub">No recording devices found.</p>
+          ) : (
+            <div className="device-grid">{captureDevices.map(renderCard)}</div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

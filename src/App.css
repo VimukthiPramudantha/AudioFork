@@ -32,9 +32,49 @@ body {
 }
 
 .audio-router-app {
-  max-width: 900px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 2rem 1.5rem;
+}
+
+/* Layout with Sidebar */
+.app-layout-with-sidebar {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+}
+
+.app-sidebar {
+  flex-shrink: 0;
+}
+
+.sidebar-sticky-wrapper {
+  position: sticky;
+  top: 1.5rem;
+}
+
+.app-layout-with-sidebar .content {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .app-layout-with-sidebar {
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .sidebar-sticky-wrapper {
+    position: static;
+    width: 100%;
+  }
+
+  .sidebar-sticky-wrapper .bottom-menu-bar.orientation-vertical .menu-bar-inner {
+    width: 100%;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .device-header {

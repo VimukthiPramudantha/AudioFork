@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import "./App.css";
 import { AudioDevice, AppSession } from "./types/audio";
 import {
@@ -14,12 +14,15 @@ import {
 import { DeviceHeader } from "./components/DeviceHeader";
 import { DeviceList } from "./components/DeviceList";
 import { AppSessionList } from "./components/AppSessionList";
+import { MenuBar } from "./components/ui/bottom-menu";
+import { getAudioMenuItems, NavTab } from "./components/ui/audio-menu-items";
 
 function App() {
   const [devices, setDevices] = useState<AudioDevice[]>([]);
   const [sessions, setSessions] = useState<AppSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [showAllDevices, setShowAllDevices] = useState(false);
+  const [activeTab, setActiveTab] = useState<NavTab>("all");
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
 
   const showToast = (msg: string, ok = true) => {
@@ -135,6 +138,31 @@ function App() {
     (d) => d.deviceType === "render" && (showAllDevices || d.state === "Active")
   );
 
+  const activeFilteredDevices = showAllDevices
+    ? devices
+    : devices.filter((d) => d.state === "Active");
+
+  const counts = useMemo(() => {
+    return {
+      all: activeFilteredDevices.length,
+      sounds: activeFilteredDevices.filter((d) => d.deviceType === "render").length,
+      mic: activeFilteredDevices.filter((d) => d.deviceType === "capture").length,
+      apps: sessions.length,
+    };
+  }, [activeFilteredDevices, sessions.length]);
+
+  const menuItems = useMemo(
+    () => getAudioMenuItems(counts, (tab) => setActiveTab(tab)),
+    [counts]
+  );
+
+  const tabIndexMap: Record<NavTab, number> = {
+    all: 0,
+    sounds: 1,
+    mic: 2,
+    apps: 3,
+  };
+
   return (
     <div className="audio-router-app">
       {toast && (
@@ -148,31 +176,50 @@ function App() {
         showAllDevices={showAllDevices}
         onToggleShowAll={() => setShowAllDevices((prev) => !prev)}
       />
-      <main className="content">
-        {loading && <div className="loading-bar">Updating audio configuration...</div>}
 
-        <DeviceList
-          devices={devices}
-          showAllDevices={showAllDevices}
-          onSetDefault={handleSetDefault}
-          onDeviceVolumeChange={handleDeviceVolumeChange}
-          onDeviceToggleMute={handleDeviceToggleMute}
-        />
-
-        <div className="sessions-section">
-          <div className="section-header">
-            <h2>Applications Using Sound ({sessions.length})</h2>
-            <span className="live-tag">● Live monitoring</span>
+      <div className="app-layout-with-sidebar">
+        <aside className="app-sidebar">
+          <div className="sidebar-sticky-wrapper">
+            <MenuBar
+              items={menuItems}
+              activeIndex={tabIndexMap[activeTab]}
+              onSelect={(_idx, item) => setActiveTab((item.id as NavTab) || "all")}
+              orientation="vertical"
+            />
           </div>
-          <AppSessionList
-            sessions={sessions}
-            devices={playbackDevices}
-            onRoute={handleRoute}
-            onVolumeChange={handleVolumeChange}
-            onToggleMute={handleToggleMute}
-          />
-        </div>
-      </main>
+        </aside>
+
+        <main className="content">
+          {loading && <div className="loading-bar">Updating audio configuration...</div>}
+
+          {(activeTab === "all" || activeTab === "sounds" || activeTab === "mic") && (
+            <DeviceList
+              devices={devices}
+              showAllDevices={showAllDevices}
+              filterType={activeTab}
+              onSetDefault={handleSetDefault}
+              onDeviceVolumeChange={handleDeviceVolumeChange}
+              onDeviceToggleMute={handleDeviceToggleMute}
+            />
+          )}
+
+          {(activeTab === "all" || activeTab === "apps") && (
+            <div className="sessions-section">
+              <div className="section-header">
+                <h2>Applications Using Sound ({sessions.length})</h2>
+                <span className="live-tag">● Live monitoring</span>
+              </div>
+              <AppSessionList
+                sessions={sessions}
+                devices={playbackDevices}
+                onRoute={handleRoute}
+                onVolumeChange={handleVolumeChange}
+                onToggleMute={handleToggleMute}
+              />
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }
