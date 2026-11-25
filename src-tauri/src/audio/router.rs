@@ -224,9 +224,6 @@ fn unpack_device_id(device_id: &str) -> String {
     s.to_string()
 }
 
-/// Routes a specific process ID (PID) to a chosen audio device permanently.
-/// Uses the Windows internal WinRT activation class `Windows.Media.Internal.AudioPolicyConfig`.
-/// This matches Windows' own "App volume and device preferences" settings.
 #[cfg(windows)]
 pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
     unsafe {
