@@ -241,8 +241,6 @@ pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
         let set_persisted_fn: SetPersistedDefaultAudioEndpointFn =
             std::mem::transmute(slot25_fn_ptr);
 
-        // AudioPolicyConfig expects the full device interface path:
-        // \\?\SWD#MMDEVAPI#{deviceId}#{e6327cad-dcec-4949-ae8a-991e976a79d2}
         let full_dev_id = pack_device_id(device_id, 0);
 
         // Create HSTRING for full_dev_id
