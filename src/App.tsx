@@ -28,6 +28,7 @@ function App() {
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
   const [hoveredDeviceId, setHoveredDeviceId] = useState<string | null>(null);
   const [hoveredTray, setHoveredTray] = useState(false);
+  const [routedOverrides, setRoutedOverrides] = useState<Record<number, string>>({});
 
   const showToast = (msg: string, ok = true) => {
     setToast({ msg, ok });
@@ -81,7 +82,11 @@ function App() {
   };
 
   const handleRoute = async (pid: number, deviceId: string) => {
-    // Optimistically move the app bubble to the target device orbit immediately
+    if (pid === 0) {
+      showToast("System Sounds (PID 0) cannot be routed per-app", false);
+      return;
+    }
+    setRoutedOverrides((prev) => ({ ...prev, [pid]: deviceId }));
     setSessions((prev) =>
       prev.map((s) => (s.pid === pid ? { ...s, currentDeviceId: deviceId } : s))
     );
@@ -93,6 +98,11 @@ function App() {
       const msg = err instanceof Error ? err.message : String(err);
       showToast(`Routing failed: ${msg}`, false);
       console.error(`Failed to route PID ${pid} to device ${deviceId}:`, err);
+      setRoutedOverrides((prev) => {
+        const next = { ...prev };
+        delete next[pid];
+        return next;
+      });
       await refreshAudioData();
     }
   };
@@ -189,17 +199,24 @@ function App() {
     return activeFilteredDevices;
   }, [activeFilteredDevices, activeTab]);
 
-  // Apps assigned to a specific non-default device orbit around that device;
-  // apps without a currentDeviceId or routed to the default device appear in the bottom Unassigned/Default Bus tray
+  const effectiveSessions = useMemo(
+    () =>
+      sessions.map((s) =>
+        routedOverrides[s.pid] ? { ...s, currentDeviceId: routedOverrides[s.pid] } : s
+      ),
+    [sessions, routedOverrides]
+  );
+
+  // Apps with a currentDeviceId that matches a displayed device orbit that device.
+  // Only truly unassigned apps (no currentDeviceId, or assigned to a device not in the current view) appear in the tray.
   const unassignedSessions = useMemo(() => {
     const displayedIds = new Set(displayedDevices.map((d) => d.id));
-    return sessions.filter((s) => {
+    return effectiveSessions.filter((s) => {
       if (!s.currentDeviceId) return true;
       if (!displayedIds.has(s.currentDeviceId)) return true;
-      if (defaultPlaybackDevice && s.currentDeviceId === defaultPlaybackDevice.id) return true;
       return false;
     });
-  }, [sessions, displayedDevices, defaultPlaybackDevice]);
+  }, [effectiveSessions, displayedDevices]);
 
   const handleStartAppDrag = useCallback((session: AppSession, clientX: number, clientY: number) => {
     setDraggingSession(session);
@@ -286,10 +303,8 @@ function App() {
               ) : (
                 displayedDevices.map((device, idx) => {
                   const accentColor = ORBIT_COLORS[idx % ORBIT_COLORS.length];
-                  const assignedToThis = sessions.filter(
-                    (s) =>
-                      s.currentDeviceId === device.id &&
-                      (!defaultPlaybackDevice || device.id !== defaultPlaybackDevice.id)
+                  const assignedToThis = effectiveSessions.filter(
+                    (s) => s.currentDeviceId === device.id
                   );
                   return (
                     <DeviceOrbitNode
