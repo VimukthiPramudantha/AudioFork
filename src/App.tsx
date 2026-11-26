@@ -68,60 +68,6 @@ function App() {
     return () => clearInterval(interval);
   }, [refreshAudioData]);
 
-  const handleStartAppDrag = useCallback((session: AppSession, clientX: number, clientY: number) => {
-    setDraggingSession(session);
-    setDragPos({ x: clientX, y: clientY });
-  }, []);
-
-  useEffect(() => {
-    if (!draggingSession) return;
-
-    const findDropTarget = (x: number, y: number) => {
-      const els = document.elementsFromPoint(x, y);
-      for (const el of els) {
-        const deviceEl = (el as HTMLElement).closest?.("[data-drop-device-id]") as HTMLElement | null;
-        if (deviceEl) {
-          return { type: "device" as const, id: deviceEl.dataset.dropDeviceId! };
-        }
-        const trayEl = (el as HTMLElement).closest?.("[data-drop-tray='true']") as HTMLElement | null;
-        if (trayEl) {
-          return { type: "tray" as const };
-        }
-      }
-      return null;
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      setDragPos({ x: e.clientX, y: e.clientY });
-      const target = findDropTarget(e.clientX, e.clientY);
-      setHoveredDeviceId(target?.type === "device" ? target.id : null);
-      setHoveredTray(target?.type === "tray");
-    };
-
-    const onPointerUp = (e: PointerEvent) => {
-      const target = findDropTarget(e.clientX, e.clientY);
-      if (target?.type === "device") {
-        handleRoute(draggingSession.pid, target.id);
-      } else if (target?.type === "tray" && defaultPlaybackDevice) {
-        handleRoute(draggingSession.pid, defaultPlaybackDevice.id);
-      }
-      setDraggingSession(null);
-      setDragPos(null);
-      setHoveredDeviceId(null);
-      setHoveredTray(false);
-    };
-
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-    };
-  }, [draggingSession, defaultPlaybackDevice]);
-
-  return () => clearInterval(interval);
-  }, [refreshAudioData]);
-
   const handleSetDefault = async (deviceId: string) => {
     try {
       setLoading(true);
@@ -345,58 +291,7 @@ function App() {
                       s.currentDeviceId === device.id &&
                       (!defaultPlaybackDevice || device.id !== defaultPlaybackDevice.id)
                   );
-                  const handleStartAppDrag = useCallback((session: AppSession, clientX: number, clientY: number) => {
-    setDraggingSession(session);
-    setDragPos({ x: clientX, y: clientY });
-  }, []);
-
-  useEffect(() => {
-    if (!draggingSession) return;
-
-    const findDropTarget = (x: number, y: number) => {
-      const els = document.elementsFromPoint(x, y);
-      for (const el of els) {
-        const deviceEl = (el as HTMLElement).closest?.("[data-drop-device-id]") as HTMLElement | null;
-        if (deviceEl) {
-          return { type: "device" as const, id: deviceEl.dataset.dropDeviceId! };
-        }
-        const trayEl = (el as HTMLElement).closest?.("[data-drop-tray='true']") as HTMLElement | null;
-        if (trayEl) {
-          return { type: "tray" as const };
-        }
-      }
-      return null;
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      setDragPos({ x: e.clientX, y: e.clientY });
-      const target = findDropTarget(e.clientX, e.clientY);
-      setHoveredDeviceId(target?.type === "device" ? target.id : null);
-      setHoveredTray(target?.type === "tray");
-    };
-
-    const onPointerUp = (e: PointerEvent) => {
-      const target = findDropTarget(e.clientX, e.clientY);
-      if (target?.type === "device") {
-        handleRoute(draggingSession.pid, target.id);
-      } else if (target?.type === "tray" && defaultPlaybackDevice) {
-        handleRoute(draggingSession.pid, defaultPlaybackDevice.id);
-      }
-      setDraggingSession(null);
-      setDragPos(null);
-      setHoveredDeviceId(null);
-      setHoveredTray(false);
-    };
-
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-    };
-  }, [draggingSession, defaultPlaybackDevice]);
-
-  return (
+                  return (
                     <DeviceOrbitNode
                       key={device.id}
                       device={device}
