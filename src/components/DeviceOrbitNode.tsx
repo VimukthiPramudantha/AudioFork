@@ -7,12 +7,14 @@ interface DeviceOrbitNodeProps {
   assignedSessions: AppSession[];
   allPlaybackDevices: AudioDevice[];
   accentColor: string;
+  isHoveredDropTarget?: boolean;
   onSetDefault: (deviceId: string) => void;
   onDeviceVolumeChange?: (deviceId: string, volume: number) => void;
   onDeviceToggleMute?: (deviceId: string, currentMuted: boolean) => void;
   onRouteApp: (pid: number, deviceId: string) => void;
   onAppVolumeChange: (pid: number, volume: number) => void;
   onAppToggleMute: (pid: number, currentMuted: boolean) => void;
+  onStartAppDrag?: (session: AppSession, clientX: number, clientY: number) => void;
 }
 
 const ORBIT_POSITIONS: React.CSSProperties[] = [
@@ -29,12 +31,14 @@ export const DeviceOrbitNode: React.FC<DeviceOrbitNodeProps> = ({
   assignedSessions,
   allPlaybackDevices,
   accentColor,
+  isHoveredDropTarget = false,
   onSetDefault,
   onDeviceVolumeChange,
   onDeviceToggleMute,
   onRouteApp,
   onAppVolumeChange,
   onAppToggleMute,
+  onStartAppDrag,
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
@@ -42,6 +46,12 @@ export const DeviceOrbitNode: React.FC<DeviceOrbitNodeProps> = ({
   const volumePct = device.volume !== undefined && device.volume !== null ? Math.round(device.volume * 100) : 100;
   const circumference = 289; // 2 * pi * 46
   const dashOffset = circumference - (circumference * volumePct) / 100;
+
+  const handleDragEnter = (e: React.DragEvent) => {
+    if (device.deviceType !== "render" || device.state !== "Active") return;
+    e.preventDefault();
+    setIsDragOver(true);
+  };
 
   const handleDragOver = (e: React.DragEvent) => {
     if (device.deviceType !== "render" || device.state !== "Active") return;
@@ -77,16 +87,18 @@ export const DeviceOrbitNode: React.FC<DeviceOrbitNodeProps> = ({
   return (
     <div
       className={`device-orbit-node ${device.state !== "Active" ? "inactive" : ""}`}
+      data-drop-device-id={device.deviceType === "render" && device.state === "Active" ? device.id : undefined}
+      onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
       {/* Outer Dashed Orbital Ring */}
       <div
-        className={`orbital-ring ${isDragOver ? "drag-over" : ""}`}
+        className={`orbital-ring ${isDragOver || isHoveredDropTarget ? "drag-over" : ""}`}
         style={{
-          borderColor: isDragOver ? accentColor : `${accentColor}55`,
-          backgroundColor: isDragOver ? `${accentColor}10` : "transparent",
+          borderColor: isDragOver || isHoveredDropTarget ? accentColor : `${accentColor}55`,
+          backgroundColor: isDragOver || isHoveredDropTarget ? `${accentColor}15` : "transparent",
         }}
       >
         {/* Orbiting Assigned App Bubbles */}
@@ -103,6 +115,7 @@ export const DeviceOrbitNode: React.FC<DeviceOrbitNodeProps> = ({
               onRoute={onRouteApp}
               onVolumeChange={onAppVolumeChange}
               onToggleMute={onAppToggleMute}
+              onStartDrag={onStartAppDrag}
             />
           );
         })}

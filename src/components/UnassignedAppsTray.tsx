@@ -6,20 +6,30 @@ interface UnassignedAppsTrayProps {
   sessions: AppSession[];
   devices: AudioDevice[];
   defaultDevice?: AudioDevice;
+  isHoveredDropTarget?: boolean;
   onRoute: (pid: number, deviceId: string) => void;
   onVolumeChange: (pid: number, volume: number) => void;
   onToggleMute: (pid: number, currentMuted: boolean) => void;
+  onStartAppDrag?: (session: AppSession, clientX: number, clientY: number) => void;
 }
 
 export const UnassignedAppsTray: React.FC<UnassignedAppsTrayProps> = ({
   sessions,
   devices,
   defaultDevice,
+  isHoveredDropTarget = false,
   onRoute,
   onVolumeChange,
   onToggleMute,
+  onStartAppDrag,
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
+
+  const handleDragEnter = (e: React.DragEvent) => {
+    if (!defaultDevice) return;
+    e.preventDefault();
+    setIsDragOver(true);
+  };
 
   const handleDragOver = (e: React.DragEvent) => {
     if (!defaultDevice) return;
@@ -45,7 +55,9 @@ export const UnassignedAppsTray: React.FC<UnassignedAppsTrayProps> = ({
 
   return (
     <section
-      className={`unassigned-apps-tray ${isDragOver ? "tray-drag-over" : ""}`}
+      className={`unassigned-apps-tray ${isDragOver || isHoveredDropTarget ? "tray-drag-over" : ""}`}
+      data-drop-tray="true"
+      onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
@@ -82,6 +94,7 @@ export const UnassignedAppsTray: React.FC<UnassignedAppsTrayProps> = ({
               onRoute={onRoute}
               onVolumeChange={onVolumeChange}
               onToggleMute={onToggleMute}
+              onStartDrag={onStartAppDrag}
             />
           ))}
         </div>
