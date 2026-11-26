@@ -24,6 +24,10 @@ function App() {
   const [showAllDevices, setShowAllDevices] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>("all");
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
+  const [draggingSession, setDraggingSession] = useState<AppSession | null>(null);
+  const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
+  const [hoveredDeviceId, setHoveredDeviceId] = useState<string | null>(null);
+  const [hoveredTray, setHoveredTray] = useState(false);
 
   const showToast = (msg: string, ok = true) => {
     setToast({ msg, ok });
@@ -64,6 +68,60 @@ function App() {
     return () => clearInterval(interval);
   }, [refreshAudioData]);
 
+  const handleStartAppDrag = useCallback((session: AppSession, clientX: number, clientY: number) => {
+    setDraggingSession(session);
+    setDragPos({ x: clientX, y: clientY });
+  }, []);
+
+  useEffect(() => {
+    if (!draggingSession) return;
+
+    const findDropTarget = (x: number, y: number) => {
+      const els = document.elementsFromPoint(x, y);
+      for (const el of els) {
+        const deviceEl = (el as HTMLElement).closest?.("[data-drop-device-id]") as HTMLElement | null;
+        if (deviceEl) {
+          return { type: "device" as const, id: deviceEl.dataset.dropDeviceId! };
+        }
+        const trayEl = (el as HTMLElement).closest?.("[data-drop-tray='true']") as HTMLElement | null;
+        if (trayEl) {
+          return { type: "tray" as const };
+        }
+      }
+      return null;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      setDragPos({ x: e.clientX, y: e.clientY });
+      const target = findDropTarget(e.clientX, e.clientY);
+      setHoveredDeviceId(target?.type === "device" ? target.id : null);
+      setHoveredTray(target?.type === "tray");
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      const target = findDropTarget(e.clientX, e.clientY);
+      if (target?.type === "device") {
+        handleRoute(draggingSession.pid, target.id);
+      } else if (target?.type === "tray" && defaultPlaybackDevice) {
+        handleRoute(draggingSession.pid, defaultPlaybackDevice.id);
+      }
+      setDraggingSession(null);
+      setDragPos(null);
+      setHoveredDeviceId(null);
+      setHoveredTray(false);
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    };
+  }, [draggingSession, defaultPlaybackDevice]);
+
+  return () => clearInterval(interval);
+  }, [refreshAudioData]);
+
   const handleSetDefault = async (deviceId: string) => {
     try {
       setLoading(true);
@@ -77,6 +135,10 @@ function App() {
   };
 
   const handleRoute = async (pid: number, deviceId: string) => {
+    // Optimistically move the app bubble to the target device orbit immediately
+    setSessions((prev) =>
+      prev.map((s) => (s.pid === pid ? { ...s, currentDeviceId: deviceId } : s))
+    );
     try {
       await routeAppToDevice(pid, deviceId);
       showToast("Audio routed successfully ✓");
@@ -85,6 +147,7 @@ function App() {
       const msg = err instanceof Error ? err.message : String(err);
       showToast(`Routing failed: ${msg}`, false);
       console.error(`Failed to route PID ${pid} to device ${deviceId}:`, err);
+      await refreshAudioData();
     }
   };
 
@@ -192,6 +255,57 @@ function App() {
     });
   }, [sessions, displayedDevices, defaultPlaybackDevice]);
 
+  const handleStartAppDrag = useCallback((session: AppSession, clientX: number, clientY: number) => {
+    setDraggingSession(session);
+    setDragPos({ x: clientX, y: clientY });
+  }, []);
+
+  useEffect(() => {
+    if (!draggingSession) return;
+
+    const findDropTarget = (x: number, y: number) => {
+      const els = document.elementsFromPoint(x, y);
+      for (const el of els) {
+        const deviceEl = (el as HTMLElement).closest?.("[data-drop-device-id]") as HTMLElement | null;
+        if (deviceEl) {
+          return { type: "device" as const, id: deviceEl.dataset.dropDeviceId! };
+        }
+        const trayEl = (el as HTMLElement).closest?.("[data-drop-tray='true']") as HTMLElement | null;
+        if (trayEl) {
+          return { type: "tray" as const };
+        }
+      }
+      return null;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      setDragPos({ x: e.clientX, y: e.clientY });
+      const target = findDropTarget(e.clientX, e.clientY);
+      setHoveredDeviceId(target?.type === "device" ? target.id : null);
+      setHoveredTray(target?.type === "tray");
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      const target = findDropTarget(e.clientX, e.clientY);
+      if (target?.type === "device") {
+        handleRoute(draggingSession.pid, target.id);
+      } else if (target?.type === "tray" && defaultPlaybackDevice) {
+        handleRoute(draggingSession.pid, defaultPlaybackDevice.id);
+      }
+      setDraggingSession(null);
+      setDragPos(null);
+      setHoveredDeviceId(null);
+      setHoveredTray(false);
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    };
+  }, [draggingSession, defaultPlaybackDevice]);
+
   return (
     <div className="audio-router-app">
       {toast && (
@@ -231,19 +345,72 @@ function App() {
                       s.currentDeviceId === device.id &&
                       (!defaultPlaybackDevice || device.id !== defaultPlaybackDevice.id)
                   );
-                  return (
+                  const handleStartAppDrag = useCallback((session: AppSession, clientX: number, clientY: number) => {
+    setDraggingSession(session);
+    setDragPos({ x: clientX, y: clientY });
+  }, []);
+
+  useEffect(() => {
+    if (!draggingSession) return;
+
+    const findDropTarget = (x: number, y: number) => {
+      const els = document.elementsFromPoint(x, y);
+      for (const el of els) {
+        const deviceEl = (el as HTMLElement).closest?.("[data-drop-device-id]") as HTMLElement | null;
+        if (deviceEl) {
+          return { type: "device" as const, id: deviceEl.dataset.dropDeviceId! };
+        }
+        const trayEl = (el as HTMLElement).closest?.("[data-drop-tray='true']") as HTMLElement | null;
+        if (trayEl) {
+          return { type: "tray" as const };
+        }
+      }
+      return null;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      setDragPos({ x: e.clientX, y: e.clientY });
+      const target = findDropTarget(e.clientX, e.clientY);
+      setHoveredDeviceId(target?.type === "device" ? target.id : null);
+      setHoveredTray(target?.type === "tray");
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      const target = findDropTarget(e.clientX, e.clientY);
+      if (target?.type === "device") {
+        handleRoute(draggingSession.pid, target.id);
+      } else if (target?.type === "tray" && defaultPlaybackDevice) {
+        handleRoute(draggingSession.pid, defaultPlaybackDevice.id);
+      }
+      setDraggingSession(null);
+      setDragPos(null);
+      setHoveredDeviceId(null);
+      setHoveredTray(false);
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    };
+  }, [draggingSession, defaultPlaybackDevice]);
+
+  return (
                     <DeviceOrbitNode
                       key={device.id}
                       device={device}
                       assignedSessions={assignedToThis}
                       allPlaybackDevices={playbackDevices}
                       accentColor={accentColor}
+                      isHoveredDropTarget={hoveredDeviceId === device.id}
                       onSetDefault={handleSetDefault}
                       onDeviceVolumeChange={handleDeviceVolumeChange}
                       onDeviceToggleMute={handleDeviceToggleMute}
                       onRouteApp={handleRoute}
                       onAppVolumeChange={handleVolumeChange}
                       onAppToggleMute={handleToggleMute}
+                      onStartAppDrag={handleStartAppDrag}
                     />
                   );
                 })
@@ -256,11 +423,30 @@ function App() {
           sessions={activeTab === "apps" ? sessions : unassignedSessions}
           devices={playbackDevices}
           defaultDevice={defaultPlaybackDevice}
+          isHoveredDropTarget={hoveredTray}
           onRoute={handleRoute}
           onVolumeChange={handleVolumeChange}
           onToggleMute={handleToggleMute}
+          onStartAppDrag={handleStartAppDrag}
         />
       </main>
+
+      {draggingSession && dragPos && (
+        <div
+          className="drag-ghost-bubble"
+          style={{ left: dragPos.x, top: dragPos.y }}
+        >
+          <span className="drag-ghost-initials">
+            {draggingSession.appName
+              .split(/[\s.-]+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase() || "")
+              .join("") || "AP"}
+          </span>
+          <span className="drag-ghost-name">{draggingSession.appName}</span>
+        </div>
+      )}
 
       {/* Floating Bottom Menu Bar with hover tooltips */}
       <MenuBar

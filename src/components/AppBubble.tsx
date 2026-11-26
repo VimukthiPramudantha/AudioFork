@@ -10,6 +10,7 @@ interface AppBubbleProps {
   onRoute: (pid: number, deviceId: string) => void;
   onVolumeChange: (pid: number, volume: number) => void;
   onToggleMute: (pid: number, currentMuted: boolean) => void;
+  onStartDrag?: (session: AppSession, clientX: number, clientY: number) => void;
 }
 
 export const AppBubble: React.FC<AppBubbleProps> = ({
@@ -21,6 +22,7 @@ export const AppBubble: React.FC<AppBubbleProps> = ({
   onRoute,
   onVolumeChange,
   onToggleMute,
+  onStartDrag,
 }) => {
   const [showPopup, setShowPopup] = useState(false);
 
@@ -31,17 +33,42 @@ export const AppBubble: React.FC<AppBubbleProps> = ({
     .map((w) => w[0]?.toUpperCase() || "")
     .join("") || "AP";
 
-  const handleDragStart = (e: React.DragEvent) => {
-    e.dataTransfer.setData("text/plain", String(session.pid));
-    e.dataTransfer.effectAllowed = "move";
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 || !onStartDrag) return;
+    // Don't start drag if interacting with the popup
+    if ((e.target as HTMLElement).closest(".app-popup-inspector")) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const startY = e.clientY;
+
+    const onMove = (moveEvt: PointerEvent) => {
+      const dx = moveEvt.clientX - startX;
+      const dy = moveEvt.clientY - startY;
+      if (Math.hypot(dx, dy) > 5) {
+        cleanup();
+        setShowPopup(false);
+        onStartDrag(session, moveEvt.clientX, moveEvt.clientY);
+      }
+    };
+
+    const onUp = () => {
+      cleanup();
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
   };
 
   return (
     <div
       className={`app-bubble-wrapper ${isOrbiting ? "orbiting" : "tray-item"}`}
       style={positionStyle}
-      draggable
-      onDragStart={handleDragStart}
+      onPointerDown={handlePointerDown}
       onMouseEnter={() => setShowPopup(true)}
       onMouseLeave={() => setShowPopup(false)}
       title={`${session.appName} (PID ${session.pid}) — Drag to route`}

@@ -1095,3 +1095,41 @@ body {
   overflow-x: auto;
   padding: 0.5rem 0.25rem;
 }
+
+/* Floating Drag Ghost */
+.drag-ghost-bubble {
+  position: fixed;
+  transform: translate(-50%, -50%) scale(1.1);
+  pointer-events: none;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.drag-ghost-initials {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid #0096c7;
+  color: #023e8a;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 25px rgba(0, 119, 182, 0.3);
+}
+
+.drag-ghost-name {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #023e8a;
+  background: #ffffff;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid #90e0ef;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
