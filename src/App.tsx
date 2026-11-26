@@ -12,8 +12,8 @@ import {
   setAppMute,
 } from "./services/audioApi";
 import { DeviceHeader } from "./components/DeviceHeader";
-import { DeviceList } from "./components/DeviceList";
-import { AppSessionList } from "./components/AppSessionList";
+import { DeviceOrbitNode } from "./components/DeviceOrbitNode";
+import { UnassignedAppsTray } from "./components/UnassignedAppsTray";
 import { MenuBar } from "./components/ui/bottom-menu";
 import { getAudioMenuItems, NavTab } from "./components/ui/audio-menu-items";
 
@@ -163,6 +163,35 @@ function App() {
     apps: 3,
   };
 
+  const ORBIT_COLORS = ["#0096c7", "#6366f1", "#d97706", "#10b981", "#0284c7", "#8b5cf6"];
+
+  const defaultPlaybackDevice = useMemo(
+    () => devices.find((d) => d.isDefault && d.deviceType === "render"),
+    [devices]
+  );
+
+  const displayedDevices = useMemo(() => {
+    if (activeTab === "sounds") {
+      return activeFilteredDevices.filter((d) => d.deviceType === "render");
+    }
+    if (activeTab === "mic") {
+      return activeFilteredDevices.filter((d) => d.deviceType === "capture");
+    }
+    return activeFilteredDevices;
+  }, [activeFilteredDevices, activeTab]);
+
+  // Apps assigned to a specific non-default device orbit around that device;
+  // apps without a currentDeviceId or routed to the default device appear in the bottom Unassigned/Default Bus tray
+  const unassignedSessions = useMemo(() => {
+    const displayedIds = new Set(displayedDevices.map((d) => d.id));
+    return sessions.filter((s) => {
+      if (!s.currentDeviceId) return true;
+      if (!displayedIds.has(s.currentDeviceId)) return true;
+      if (defaultPlaybackDevice && s.currentDeviceId === defaultPlaybackDevice.id) return true;
+      return false;
+    });
+  }, [sessions, displayedDevices, defaultPlaybackDevice]);
+
   return (
     <div className="audio-router-app">
       {toast && (
@@ -177,35 +206,60 @@ function App() {
         onToggleShowAll={() => setShowAllDevices((prev) => !prev)}
       />
 
-      <main className="content">
+      <main className="content orbital-workspace">
         {loading && <div className="loading-bar">Updating audio configuration...</div>}
 
-        {(activeTab === "all" || activeTab === "sounds" || activeTab === "mic") && (
-          <DeviceList
-            devices={devices}
-            showAllDevices={showAllDevices}
-            filterType={activeTab}
-            onSetDefault={handleSetDefault}
-            onDeviceVolumeChange={handleDeviceVolumeChange}
-            onDeviceToggleMute={handleDeviceToggleMute}
-          />
+        {activeTab !== "apps" && (
+          <>
+            <div className="routing-hint-banner">
+              <span className="hint-badge">⇅</span>
+              <span>
+                <strong>Drag &amp; Drop</strong> any application circle into a device orbit to route audio in real-time
+              </span>
+            </div>
+
+            <section className="devices-orbit-grid" aria-label="Audio Devices">
+              {displayedDevices.length === 0 ? (
+                <div className="empty-sessions">
+                  <p>No audio devices found for this view.</p>
+                </div>
+              ) : (
+                displayedDevices.map((device, idx) => {
+                  const accentColor = ORBIT_COLORS[idx % ORBIT_COLORS.length];
+                  const assignedToThis = sessions.filter(
+                    (s) =>
+                      s.currentDeviceId === device.id &&
+                      (!defaultPlaybackDevice || device.id !== defaultPlaybackDevice.id)
+                  );
+                  return (
+                    <DeviceOrbitNode
+                      key={device.id}
+                      device={device}
+                      assignedSessions={assignedToThis}
+                      allPlaybackDevices={playbackDevices}
+                      accentColor={accentColor}
+                      onSetDefault={handleSetDefault}
+                      onDeviceVolumeChange={handleDeviceVolumeChange}
+                      onDeviceToggleMute={handleDeviceToggleMute}
+                      onRouteApp={handleRoute}
+                      onAppVolumeChange={handleVolumeChange}
+                      onAppToggleMute={handleToggleMute}
+                    />
+                  );
+                })
+              )}
+            </section>
+          </>
         )}
 
-        {(activeTab === "all" || activeTab === "apps") && (
-          <div className="sessions-section">
-            <div className="section-header">
-              <h2>Applications Using Sound ({sessions.length})</h2>
-              <span className="live-tag">● Live monitoring</span>
-            </div>
-            <AppSessionList
-              sessions={sessions}
-              devices={playbackDevices}
-              onRoute={handleRoute}
-              onVolumeChange={handleVolumeChange}
-              onToggleMute={handleToggleMute}
-            />
-          </div>
-        )}
+        <UnassignedAppsTray
+          sessions={activeTab === "apps" ? sessions : unassignedSessions}
+          devices={playbackDevices}
+          defaultDevice={defaultPlaybackDevice}
+          onRoute={handleRoute}
+          onVolumeChange={handleVolumeChange}
+          onToggleMute={handleToggleMute}
+        />
       </main>
 
       {/* Floating Bottom Menu Bar with hover tooltips */}

@@ -575,3 +575,523 @@ body {
   from { opacity: 0; transform: translateX(-50%) translateY(8px); }
   to   { opacity: 1; transform: translateX(-50%) translateY(0);   }
 }
+
+/* ==========================================================================
+   Orbital Device & App Bubble Layout (from Design/New Text Document.html)
+   ========================================================================== */
+
+.orbital-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.routing-hint-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  color: #0077b6;
+  padding: 0.25rem 0.5rem;
+}
+
+.hint-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e2f7fc;
+  color: #0077b6;
+  border: 1px solid #90e0ef;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.devices-orbit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 2.25rem 1.5rem;
+  justify-items: center;
+  padding: 1rem 0.5rem;
+}
+
+.device-orbit-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.device-orbit-node.inactive {
+  opacity: 0.55;
+}
+
+@keyframes orbit-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.015); }
+}
+
+.orbital-ring {
+  width: 244px;
+  height: 244px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(0, 150, 199, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  animation: orbit-pulse 5s ease-in-out infinite;
+}
+
+.orbital-ring.drag-over {
+  transform: scale(1.04);
+  border-style: solid;
+}
+
+.device-core-circle {
+  width: 142px;
+  height: 142px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #0096c7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  z-index: 2;
+}
+
+.device-core-circle:hover {
+  transform: scale(1.03);
+}
+
+.radial-meter-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.device-core-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  margin-bottom: 0.2rem;
+}
+
+.device-core-name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #023e8a;
+  text-align: center;
+  line-height: 1.15;
+  max-width: 112px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-core-vol {
+  font-size: 0.68rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+  margin-top: 0.15rem;
+}
+
+.device-core-badge {
+  margin-top: 0.2rem;
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0.08rem 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid;
+}
+
+.device-core-state {
+  margin-top: 0.2rem;
+  font-size: 0.6rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.device-orbit-caption {
+  margin-top: 0.75rem;
+  text-align: center;
+  max-width: 220px;
+}
+
+.device-orbit-caption h3 {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #023e8a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-orbit-caption p {
+  margin: 0.15rem 0 0 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* App Bubbles (Orbiting & Bottom Tray) */
+.app-bubble-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: grab;
+  z-index: 5;
+}
+
+.app-bubble-wrapper.orbiting {
+  position: absolute;
+}
+
+.app-bubble-wrapper:active {
+  cursor: grabbing;
+}
+
+.app-bubble-circle {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #0096c7;
+  box-shadow: 0 3px 10px rgba(0, 119, 182, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.app-bubble-wrapper:hover .app-bubble-circle {
+  transform: scale(1.1);
+  box-shadow: 0 6px 16px rgba(0, 150, 199, 0.25);
+}
+
+.app-bubble-circle.muted {
+  opacity: 0.6;
+}
+
+.app-bubble-initials {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.app-playing-bars {
+  position: absolute;
+  bottom: 4px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 7px;
+}
+
+.app-playing-bars span {
+  width: 2px;
+  height: 6px;
+  border-radius: 1px;
+  animation: eq-bounce 0.8s ease-in-out infinite alternate;
+}
+
+.app-playing-bars span:nth-child(2) {
+  animation-delay: 0.2s;
+  height: 4px;
+}
+
+.app-playing-bars span:nth-child(3) {
+  animation-delay: 0.4s;
+  height: 7px;
+}
+
+@keyframes eq-bounce {
+  from { transform: scaleY(0.4); }
+  to { transform: scaleY(1); }
+}
+
+.app-muted-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid #ffffff;
+}
+
+.app-bubble-label {
+  margin-top: 0.25rem;
+  font-size: 0.65rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+  background: #ffffff;
+  padding: 0.05rem 0.4rem;
+  border-radius: 6px;
+  border: 1px solid rgba(173, 232, 244, 0.8);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  max-width: 84px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Floating Inspector Popups (Device & App) */
+.device-popup-inspector,
+.app-popup-inspector {
+  position: absolute;
+  width: 230px;
+  background: #ffffff;
+  border: 1px solid #ade8f4;
+  border-radius: 14px;
+  padding: 0.85rem;
+  box-shadow: 0 12px 30px rgba(2, 62, 138, 0.16);
+  z-index: 60;
+}
+
+.device-popup-inspector {
+  top: -10px;
+  right: -24px;
+}
+
+.app-popup-inspector.popup-up {
+  bottom: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.app-popup-inspector.popup-down {
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e2f7fc;
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.6rem;
+  gap: 0.4rem;
+}
+
+.popup-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.popup-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.popup-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #023e8a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.popup-pid {
+  font-size: 0.65rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #0077b6;
+  background: #f0faff;
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  border: 1px solid #ade8f4;
+  flex-shrink: 0;
+}
+
+.popup-close-btn {
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 0.8rem;
+  padding: 0.1rem 0.25rem;
+}
+
+.popup-volume-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.65rem;
+}
+
+.popup-volume-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: #0077b6;
+}
+
+.popup-volume-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+}
+
+.popup-slider-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.popup-mute-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.95rem;
+  padding: 0;
+}
+
+.popup-range {
+  flex: 1;
+  height: 5px;
+  accent-color: #0096c7;
+  cursor: pointer;
+}
+
+.popup-route-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-top: 1px solid #e2f7fc;
+  padding-top: 0.5rem;
+}
+
+.popup-route-row label {
+  font-size: 0.68rem;
+  color: #0077b6;
+  font-weight: 600;
+}
+
+.popup-select {
+  width: 100%;
+  padding: 0.3rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid #ade8f4;
+  background: #f8fdff;
+  color: #023e8a;
+  font-size: 0.72rem;
+}
+
+.popup-default-btn {
+  width: 100%;
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  border: none;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.popup-default-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.popup-default-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Bottom Unassigned / Default Bus Apps Tray */
+.unassigned-apps-tray {
+  background: #ffffff;
+  border: 1px solid rgba(173, 232, 244, 0.9);
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 4px 16px rgba(0, 119, 182, 0.06);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.unassigned-apps-tray.tray-drag-over {
+  border-color: #0096c7;
+  background: #f0faff;
+}
+
+.tray-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.tray-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.tray-title-group h2 {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #023e8a;
+}
+
+.tray-count-pill {
+  font-size: 0.68rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  background: #f0faff;
+  color: #0077b6;
+  padding: 0.12rem 0.55rem;
+  border-radius: 9999px;
+  border: 1px solid #ade8f4;
+  font-weight: 600;
+}
+
+.tray-hint {
+  font-size: 0.75rem;
+  color: #0096c7;
+  font-weight: 500;
+}
+
+.tray-empty {
+  text-align: center;
+  padding: 1rem;
+  font-size: 0.82rem;
+  color: #0077b6;
+  font-style: italic;
+}
+
+.tray-bubbles-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1.25rem;
+  overflow-x: auto;
+  padding: 0.5rem 0.25rem;
+}
