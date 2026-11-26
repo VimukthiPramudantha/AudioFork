@@ -201,9 +201,11 @@ function App() {
 
   const effectiveSessions = useMemo(
     () =>
-      sessions.map((s) =>
-        routedOverrides[s.pid] ? { ...s, currentDeviceId: routedOverrides[s.pid] } : s
-      ),
+      sessions
+        .filter((s) => s.pid !== 0) // PID 0 = System Sounds — cannot be per-app routed, hide from UI
+        .map((s) =>
+          routedOverrides[s.pid] ? { ...s, currentDeviceId: routedOverrides[s.pid] } : s
+        ),
     [sessions, routedOverrides]
   );
 

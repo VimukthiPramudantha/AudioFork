@@ -394,6 +394,13 @@ pub fn list_sessions() -> Result<Vec<AppSession>, String> {
 
                 let pid = session_control2.GetProcessId().unwrap_or(0);
 
+                // PID 0 = Windows kernel audio mixer (System Sounds).
+                // SetPersistedDefaultAudioEndpoint rejects PID 0 with E_INVALIDARG (0x80070057).
+                // System sounds always follow the global default device — they cannot be per-app routed.
+                if pid == 0 {
+                    continue;
+                }
+
                 let state_enum = session_control.GetState().unwrap_or(AudioSessionStateExpired);
                 let state_str = if state_enum == AudioSessionStateActive {
                     "Active"
