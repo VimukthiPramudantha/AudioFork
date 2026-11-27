@@ -107,7 +107,6 @@ pub fn set_default_device(_device_id: &str) -> Result<(), String> {
     Err("Setting default audio device is only supported on Windows".to_string())
 }
 
-// ─── Combase Dynamically Loaded Functions ───────────────────────────────────
 
 #[cfg(windows)]
 struct CombaseApi {
@@ -225,9 +224,6 @@ fn unpack_device_id(device_id: &str) -> String {
     s.to_string()
 }
 
-/// Routes a specific process ID (PID) to a chosen audio device permanently.
-/// Uses the Windows internal WinRT activation class `Windows.Media.Internal.AudioPolicyConfig`.
-/// This matches Windows' own "App volume and device preferences" settings.
 #[cfg(windows)]
 pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
     unsafe {
@@ -242,8 +238,6 @@ pub fn route_pid_to_device(pid: u32, device_id: &str) -> Result<(), String> {
         let set_persisted_fn: SetPersistedDefaultAudioEndpointFn =
             std::mem::transmute(slot25_fn_ptr);
 
-        // AudioPolicyConfig expects the full device interface path:
-        // \\?\SWD#MMDEVAPI#{deviceId}#{e6327cad-dcec-4949-ae8a-991e976a79d2}
         let full_dev_id = pack_device_id(device_id, 0);
 
         // Create HSTRING for full_dev_id

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import "./App.css";
 import { AudioDevice, AppSession } from "./types/audio";
 import {
@@ -12,15 +12,23 @@ import {
   setAppMute,
 } from "./services/audioApi";
 import { DeviceHeader } from "./components/DeviceHeader";
-import { DeviceList } from "./components/DeviceList";
-import { AppSessionList } from "./components/AppSessionList";
+import { DeviceOrbitNode } from "./components/DeviceOrbitNode";
+import { UnassignedAppsTray } from "./components/UnassignedAppsTray";
+import { MenuBar } from "./components/ui/bottom-menu";
+import { getAudioMenuItems, NavTab } from "./components/ui/audio-menu-items";
 
 function App() {
   const [devices, setDevices] = useState<AudioDevice[]>([]);
   const [sessions, setSessions] = useState<AppSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [showAllDevices, setShowAllDevices] = useState(false);
+  const [activeTab, setActiveTab] = useState<NavTab>("all");
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
+  const [draggingSession, setDraggingSession] = useState<AppSession | null>(null);
+  const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
+  const [hoveredDeviceId, setHoveredDeviceId] = useState<string | null>(null);
+  const [hoveredTray, setHoveredTray] = useState(false);
+  const [routedOverrides, setRoutedOverrides] = useState<Record<number, string>>({});
 
   const showToast = (msg: string, ok = true) => {
     setToast({ msg, ok });
@@ -74,6 +82,14 @@ function App() {
   };
 
   const handleRoute = async (pid: number, deviceId: string) => {
+    if (pid === 0) {
+      showToast("System Sounds (PID 0) cannot be routed per-app", false);
+      return;
+    }
+    setRoutedOverrides((prev) => ({ ...prev, [pid]: deviceId }));
+    setSessions((prev) =>
+      prev.map((s) => (s.pid === pid ? { ...s, currentDeviceId: deviceId } : s))
+    );
     try {
       await routeAppToDevice(pid, deviceId);
       showToast("Audio routed successfully ✓");
@@ -82,6 +98,12 @@ function App() {
       const msg = err instanceof Error ? err.message : String(err);
       showToast(`Routing failed: ${msg}`, false);
       console.error(`Failed to route PID ${pid} to device ${deviceId}:`, err);
+      setRoutedOverrides((prev) => {
+        const next = { ...prev };
+        delete next[pid];
+        return next;
+      });
+      await refreshAudioData();
     }
   };
 
@@ -135,6 +157,120 @@ function App() {
     (d) => d.deviceType === "render" && (showAllDevices || d.state === "Active")
   );
 
+  const activeFilteredDevices = showAllDevices
+    ? devices
+    : devices.filter((d) => d.state === "Active");
+
+  const counts = useMemo(() => {
+    return {
+      all: activeFilteredDevices.length,
+      sounds: activeFilteredDevices.filter((d) => d.deviceType === "render").length,
+      mic: activeFilteredDevices.filter((d) => d.deviceType === "capture").length,
+      apps: sessions.length,
+    };
+  }, [activeFilteredDevices, sessions.length]);
+
+  const menuItems = useMemo(
+    () => getAudioMenuItems(counts, (tab) => setActiveTab(tab)),
+    [counts]
+  );
+
+  const tabIndexMap: Record<NavTab, number> = {
+    all: 0,
+    sounds: 1,
+    mic: 2,
+    apps: 3,
+  };
+
+  const ORBIT_COLORS = ["#0096c7", "#6366f1", "#d97706", "#10b981", "#0284c7", "#8b5cf6"];
+
+  const defaultPlaybackDevice = useMemo(
+    () => devices.find((d) => d.isDefault && d.deviceType === "render"),
+    [devices]
+  );
+
+  const displayedDevices = useMemo(() => {
+    if (activeTab === "sounds") {
+      return activeFilteredDevices.filter((d) => d.deviceType === "render");
+    }
+    if (activeTab === "mic") {
+      return activeFilteredDevices.filter((d) => d.deviceType === "capture");
+    }
+    return activeFilteredDevices;
+  }, [activeFilteredDevices, activeTab]);
+
+  const effectiveSessions = useMemo(
+    () =>
+      sessions
+        .filter((s) => s.pid !== 0) // PID 0 = System Sounds — cannot be per-app routed, hide from UI
+        .map((s) =>
+          routedOverrides[s.pid] ? { ...s, currentDeviceId: routedOverrides[s.pid] } : s
+        ),
+    [sessions, routedOverrides]
+  );
+
+  // Apps with a currentDeviceId that matches a displayed device orbit that device.
+  // Only truly unassigned apps (no currentDeviceId, or assigned to a device not in the current view) appear in the tray.
+  const unassignedSessions = useMemo(() => {
+    const displayedIds = new Set(displayedDevices.map((d) => d.id));
+    return effectiveSessions.filter((s) => {
+      if (!s.currentDeviceId) return true;
+      if (!displayedIds.has(s.currentDeviceId)) return true;
+      return false;
+    });
+  }, [effectiveSessions, displayedDevices]);
+
+  const handleStartAppDrag = useCallback((session: AppSession, clientX: number, clientY: number) => {
+    setDraggingSession(session);
+    setDragPos({ x: clientX, y: clientY });
+  }, []);
+
+  useEffect(() => {
+    if (!draggingSession) return;
+
+    const findDropTarget = (x: number, y: number) => {
+      const els = document.elementsFromPoint(x, y);
+      for (const el of els) {
+        const deviceEl = (el as HTMLElement).closest?.("[data-drop-device-id]") as HTMLElement | null;
+        if (deviceEl) {
+          return { type: "device" as const, id: deviceEl.dataset.dropDeviceId! };
+        }
+        const trayEl = (el as HTMLElement).closest?.("[data-drop-tray='true']") as HTMLElement | null;
+        if (trayEl) {
+          return { type: "tray" as const };
+        }
+      }
+      return null;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      setDragPos({ x: e.clientX, y: e.clientY });
+      const target = findDropTarget(e.clientX, e.clientY);
+      setHoveredDeviceId(target?.type === "device" ? target.id : null);
+      setHoveredTray(target?.type === "tray");
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      const target = findDropTarget(e.clientX, e.clientY);
+      if (target?.type === "device") {
+        handleRoute(draggingSession.pid, target.id);
+      } else if (target?.type === "tray" && defaultPlaybackDevice) {
+        handleRoute(draggingSession.pid, defaultPlaybackDevice.id);
+      }
+      setDraggingSession(null);
+      setDragPos(null);
+      setHoveredDeviceId(null);
+      setHoveredTray(false);
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    };
+  }, [draggingSession, defaultPlaybackDevice]);
+
   return (
     <div className="audio-router-app">
       {toast && (
@@ -148,31 +284,88 @@ function App() {
         showAllDevices={showAllDevices}
         onToggleShowAll={() => setShowAllDevices((prev) => !prev)}
       />
-      <main className="content">
+
+      <main className="content orbital-workspace">
         {loading && <div className="loading-bar">Updating audio configuration...</div>}
 
-        <DeviceList
-          devices={devices}
-          showAllDevices={showAllDevices}
-          onSetDefault={handleSetDefault}
-          onDeviceVolumeChange={handleDeviceVolumeChange}
-          onDeviceToggleMute={handleDeviceToggleMute}
-        />
+        {activeTab !== "apps" && (
+          <>
+            <div className="routing-hint-banner">
+              <span className="hint-badge">⇅</span>
+              <span>
+                <strong>Drag &amp; Drop</strong> any application circle into a device orbit to route audio in real-time
+              </span>
+            </div>
 
-        <div className="sessions-section">
-          <div className="section-header">
-            <h2>Applications Using Sound ({sessions.length})</h2>
-            <span className="live-tag">● Live monitoring</span>
-          </div>
-          <AppSessionList
-            sessions={sessions}
-            devices={playbackDevices}
-            onRoute={handleRoute}
-            onVolumeChange={handleVolumeChange}
-            onToggleMute={handleToggleMute}
-          />
-        </div>
+            <section className="devices-orbit-grid" aria-label="Audio Devices">
+              {displayedDevices.length === 0 ? (
+                <div className="empty-sessions">
+                  <p>No audio devices found for this view.</p>
+                </div>
+              ) : (
+                displayedDevices.map((device, idx) => {
+                  const accentColor = ORBIT_COLORS[idx % ORBIT_COLORS.length];
+                  const assignedToThis = effectiveSessions.filter(
+                    (s) => s.currentDeviceId === device.id
+                  );
+                  return (
+                    <DeviceOrbitNode
+                      key={device.id}
+                      device={device}
+                      assignedSessions={assignedToThis}
+                      allPlaybackDevices={playbackDevices}
+                      accentColor={accentColor}
+                      isHoveredDropTarget={hoveredDeviceId === device.id}
+                      onSetDefault={handleSetDefault}
+                      onDeviceVolumeChange={handleDeviceVolumeChange}
+                      onDeviceToggleMute={handleDeviceToggleMute}
+                      onRouteApp={handleRoute}
+                      onAppVolumeChange={handleVolumeChange}
+                      onAppToggleMute={handleToggleMute}
+                      onStartAppDrag={handleStartAppDrag}
+                    />
+                  );
+                })
+              )}
+            </section>
+          </>
+        )}
+
+        <UnassignedAppsTray
+          sessions={activeTab === "apps" ? sessions : unassignedSessions}
+          devices={playbackDevices}
+          defaultDevice={defaultPlaybackDevice}
+          isHoveredDropTarget={hoveredTray}
+          onRoute={handleRoute}
+          onVolumeChange={handleVolumeChange}
+          onToggleMute={handleToggleMute}
+          onStartAppDrag={handleStartAppDrag}
+        />
       </main>
+
+      {draggingSession && dragPos && (
+        <div
+          className="drag-ghost-bubble"
+          style={{ left: dragPos.x, top: dragPos.y }}
+        >
+          <span className="drag-ghost-initials">
+            {draggingSession.appName
+              .split(/[\s.-]+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase() || "")
+              .join("") || "AP"}
+          </span>
+          <span className="drag-ghost-name">{draggingSession.appName}</span>
+        </div>
+      )}
+
+      {/* Floating Bottom Menu Bar with hover tooltips */}
+      <MenuBar
+        items={menuItems}
+        activeIndex={tabIndexMap[activeTab]}
+        onSelect={(_idx, item) => setActiveTab((item.id as NavTab) || "all")}
+      />
     </div>
   );
 }
