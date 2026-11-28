@@ -13,7 +13,6 @@ import {
 } from "./services/audioApi";
 import { DeviceHeader } from "./components/DeviceHeader";
 import { DeviceOrbitNode } from "./components/DeviceOrbitNode";
-import { UnassignedAppsTray } from "./components/UnassignedAppsTray";
 import { MenuBar } from "./components/ui/bottom-menu";
 import { getAudioMenuItems, NavTab } from "./components/ui/audio-menu-items";
 
@@ -27,7 +26,6 @@ function App() {
   const [draggingSession, setDraggingSession] = useState<AppSession | null>(null);
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
   const [hoveredDeviceId, setHoveredDeviceId] = useState<string | null>(null);
-  const [hoveredTray, setHoveredTray] = useState(false);
   const [routedOverrides, setRoutedOverrides] = useState<Record<number, string>>({});
 
   const showToast = (msg: string, ok = true) => {
@@ -209,17 +207,6 @@ function App() {
     [sessions, routedOverrides]
   );
 
-  // Apps with a currentDeviceId that matches a displayed device orbit that device.
-  // Only truly unassigned apps (no currentDeviceId, or assigned to a device not in the current view) appear in the tray.
-  const unassignedSessions = useMemo(() => {
-    const displayedIds = new Set(displayedDevices.map((d) => d.id));
-    return effectiveSessions.filter((s) => {
-      if (!s.currentDeviceId) return true;
-      if (!displayedIds.has(s.currentDeviceId)) return true;
-      return false;
-    });
-  }, [effectiveSessions, displayedDevices]);
-
   const handleStartAppDrag = useCallback((session: AppSession, clientX: number, clientY: number) => {
     setDraggingSession(session);
     setDragPos({ x: clientX, y: clientY });
@@ -235,10 +222,6 @@ function App() {
         if (deviceEl) {
           return { type: "device" as const, id: deviceEl.dataset.dropDeviceId! };
         }
-        const trayEl = (el as HTMLElement).closest?.("[data-drop-tray='true']") as HTMLElement | null;
-        if (trayEl) {
-          return { type: "tray" as const };
-        }
       }
       return null;
     };
@@ -247,20 +230,16 @@ function App() {
       setDragPos({ x: e.clientX, y: e.clientY });
       const target = findDropTarget(e.clientX, e.clientY);
       setHoveredDeviceId(target?.type === "device" ? target.id : null);
-      setHoveredTray(target?.type === "tray");
     };
 
     const onPointerUp = (e: PointerEvent) => {
       const target = findDropTarget(e.clientX, e.clientY);
       if (target?.type === "device") {
         handleRoute(draggingSession.pid, target.id);
-      } else if (target?.type === "tray" && defaultPlaybackDevice) {
-        handleRoute(draggingSession.pid, defaultPlaybackDevice.id);
       }
       setDraggingSession(null);
       setDragPos(null);
       setHoveredDeviceId(null);
-      setHoveredTray(false);
     };
 
     window.addEventListener("pointermove", onPointerMove);
@@ -331,16 +310,6 @@ function App() {
           </>
         )}
 
-        <UnassignedAppsTray
-          sessions={activeTab === "apps" ? sessions : unassignedSessions}
-          devices={playbackDevices}
-          defaultDevice={defaultPlaybackDevice}
-          isHoveredDropTarget={hoveredTray}
-          onRoute={handleRoute}
-          onVolumeChange={handleVolumeChange}
-          onToggleMute={handleToggleMute}
-          onStartAppDrag={handleStartAppDrag}
-        />
       </main>
 
       {draggingSession && dragPos && (
