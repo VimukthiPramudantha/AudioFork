@@ -179,6 +179,78 @@ fn resolve_indirect_or_package_string(raw: &str, package_path: &str) -> String {
 }
 
 #[cfg(windows)]
+fn get_uwp_package_icon(handle: HANDLE) -> Option<String> {
+    unsafe {
+        let mut name_length = 0u32;
+        let _ = GetPackageFullName(handle, &mut name_length, None);
+        if name_length == 0 {
+            return None;
+        }
+        let mut package_full_name = vec![0u16; name_length as usize];
+        if GetPackageFullName(handle, &mut name_length, Some(PWSTR(package_full_name.as_mut_ptr()))).is_err() {
+            return None;
+        }
+
+        let mut path_length = 0u32;
+        let _ = GetPackagePathByFullName(PCWSTR(package_full_name.as_ptr()), &mut path_length, None);
+        if path_length == 0 {
+            return None;
+        }
+        let mut package_path_buf = vec![0u16; path_length as usize];
+        if GetPackagePathByFullName(
+            PCWSTR(package_full_name.as_ptr()),
+            &mut path_length,
+            Some(PWSTR(package_path_buf.as_mut_ptr())),
+        )
+        .is_err()
+        {
+            return None;
+        }
+
+        let len = package_path_buf.iter().position(|&c| c == 0).unwrap_or(package_path_buf.len());
+        let package_path = String::from_utf16_lossy(&package_path_buf[..len]);
+        let manifest_path = std::path::Path::new(&package_path).join("AppxManifest.xml");
+        let manifest_content = std::fs::read_to_string(manifest_path).ok()?;
+
+        let logo_rel = ["Square150x150Logo=\"", "Square44x44Logo=\"", "<Logo>"]
+            .iter()
+            .find_map(|key| {
+                let start = manifest_content.find(key)? + key.len();
+                let rest = &manifest_content[start..];
+                let end = if key.starts_with('<') {
+                    rest.find("</Logo>")?
+                } else {
+                    rest.find('"')?
+                };
+                Some(rest[..end].trim().to_string())
+            })?;
+
+        let base_logo = std::path::Path::new(&package_path).join(&logo_rel);
+        let candidate = if base_logo.exists() {
+            Some(base_logo)
+        } else {
+            // UWP packages often store scaled variants like Logo.scale-200.png
+            let parent = base_logo.parent()?;
+            let stem = base_logo.file_stem()?.to_str()?;
+            std::fs::read_dir(parent)
+                .ok()?
+                .filter_map(|e| e.ok())
+                .map(|e| e.path())
+                .find(|p| {
+                    p.extension().and_then(|x| x.to_str()) == Some("png")
+                        && p.file_name()
+                            .and_then(|n| n.to_str())
+                            .map(|n| n.starts_with(stem))
+                            .unwrap_or(false)
+                })
+        }?;
+
+        let bytes = std::fs::read(candidate).ok()?;
+        Some(format!("data:image/png;base64,{}", base64_encode(&bytes)))
+    }
+}
+
+#[cfg(windows)]
 fn get_uwp_package_display_name(handle: HANDLE) -> Option<String> {
     unsafe {
         let mut name_length = 0u32;
@@ -481,7 +553,8 @@ fn get_process_info(pid: u32) -> (String, String, Option<String>) {
                     .and_then(|n| n.to_str())
                     .unwrap_or(&file_name)
                     .to_string();
-                let icon = extract_exe_icon_data_url(&full_path);
+                let icon = get_uwp_package_icon(handle)
+                    .or_else(|| extract_exe_icon_data_url(&full_path));
 
                 // 1. Check known friendly name map (highest fidelity for popular apps like WhatsApp, Edge, Spotify)
                 if let Some(known) = get_known_app_name(&stem) {
