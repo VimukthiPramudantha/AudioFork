@@ -28,7 +28,12 @@ use windows::Win32::System::Threading::{
     PROCESS_QUERY_LIMITED_INFORMATION,
 };
 #[cfg(windows)]
-use windows::Win32::UI::Shell::{SHGetFileInfoW, SHLoadIndirectString, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
+use windows::Win32::UI::Shell::{
+    SHGetFileInfoW, SHGetImageList, SHLoadIndirectString, SHFILEINFOW, SHGFI_ICON,
+    SHGFI_LARGEICON, SHGFI_SYSICONINDEX, SHIL_JUMBO,
+};
+#[cfg(windows)]
+use windows::Win32::UI::Controls::{IImageList, ILD_TRANSPARENT};
 #[cfg(windows)]
 use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, ICONINFO};
 #[cfg(windows)]
@@ -305,17 +310,41 @@ fn extract_exe_icon_data_url(exe_path: &str) -> Option<String> {
     let extracted = unsafe {
         let wide_path: Vec<u16> = exe_path.encode_utf16().chain(std::iter::once(0)).collect();
         let mut shfi = SHFILEINFOW::default();
-        let res = SHGetFileInfoW(
+
+        // Try 256x256 JUMBO icon via SHGetImageList first for crisp high-DPI rendering
+        let mut hicon = windows::Win32::UI::WindowsAndMessaging::HICON::default();
+        let sys_res = SHGetFileInfoW(
             PCWSTR(wide_path.as_ptr()),
             windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(0),
             Some(&mut shfi),
             std::mem::size_of::<SHFILEINFOW>() as u32,
-            SHGFI_ICON | SHGFI_LARGEICON,
+            SHGFI_SYSICONINDEX,
         );
-        if res == 0 || shfi.hIcon.is_invalid() {
+        if sys_res != 0 {
+            if let Ok(image_list) = SHGetImageList::<IImageList>(SHIL_JUMBO as i32) {
+                if let Ok(jumbo_icon) = image_list.GetIcon(shfi.iIcon, ILD_TRANSPARENT.0) {
+                    hicon = jumbo_icon;
+                }
+            }
+        }
+
+        // Fallback to standard 32x32 large icon if JUMBO failed
+        if hicon.is_invalid() {
+            let res = SHGetFileInfoW(
+                PCWSTR(wide_path.as_ptr()),
+                windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(0),
+                Some(&mut shfi),
+                std::mem::size_of::<SHFILEINFOW>() as u32,
+                SHGFI_ICON | SHGFI_LARGEICON,
+            );
+            if res != 0 {
+                hicon = shfi.hIcon;
+            }
+        }
+
+        if hicon.is_invalid() {
             None
         } else {
-            let hicon = shfi.hIcon;
             let mut icon_info = ICONINFO::default();
             let mut result_url = None;
 
