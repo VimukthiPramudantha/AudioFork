@@ -83,9 +83,18 @@ export const AppBubble: React.FC<AppBubbleProps> = ({
           setShowPopup((prev) => !prev);
         }}
       >
-        <span className="app-bubble-initials" style={{ color: accentColor }}>
-          {initials}
-        </span>
+        {session.icon ? (
+          <img
+            src={session.icon}
+            alt={session.appName}
+            className="app-bubble-icon"
+            draggable={false}
+          />
+        ) : (
+          <span className="app-bubble-initials" style={{ color: accentColor }}>
+            {initials}
+          </span>
+        )}
 
         {session.state === "Active" && !session.isMuted && (
           <span className="app-playing-bars" aria-hidden="true">

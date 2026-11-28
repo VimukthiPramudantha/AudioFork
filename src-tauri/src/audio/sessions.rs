@@ -28,7 +28,18 @@ use windows::Win32::System::Threading::{
     PROCESS_QUERY_LIMITED_INFORMATION,
 };
 #[cfg(windows)]
-use windows::Win32::UI::Shell::SHLoadIndirectString;
+use windows::Win32::UI::Shell::{SHGetFileInfoW, SHLoadIndirectString, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
+#[cfg(windows)]
+use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, ICONINFO};
+#[cfg(windows)]
+use windows::Win32::Graphics::Gdi::{
+    CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC,
+    BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
+};
+#[cfg(windows)]
+use std::collections::HashMap;
+#[cfg(windows)]
+use std::sync::{Mutex, OnceLock};
 
 #[cfg(windows)]
 #[repr(C)]
@@ -265,9 +276,144 @@ fn get_known_app_name(file_stem: &str) -> Option<&'static str> {
 }
 
 #[cfg(windows)]
-fn get_process_info(pid: u32) -> (String, String) {
+fn base64_encode(data: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
+    for chunk in data.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
+        let b2 = if chunk.len() > 2 { chunk[2] as u32 } else { 0 };
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((n >> 18) & 63) as usize] as char);
+        out.push(TABLE[((n >> 12) & 63) as usize] as char);
+        out.push(if chunk.len() > 1 { TABLE[((n >> 6) & 63) as usize] as char } else { '=' });
+        out.push(if chunk.len() > 2 { TABLE[(n & 63) as usize] as char } else { '=' });
+    }
+    out
+}
+
+#[cfg(windows)]
+fn extract_exe_icon_data_url(exe_path: &str) -> Option<String> {
+    static ICON_CACHE: OnceLock<Mutex<HashMap<String, Option<String>>>> = OnceLock::new();
+    let cache = ICON_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(guard) = cache.lock() {
+        if let Some(cached) = guard.get(exe_path) {
+            return cached.clone();
+        }
+    }
+
+    let extracted = unsafe {
+        let wide_path: Vec<u16> = exe_path.encode_utf16().chain(std::iter::once(0)).collect();
+        let mut shfi = SHFILEINFOW::default();
+        let res = SHGetFileInfoW(
+            PCWSTR(wide_path.as_ptr()),
+            windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(0),
+            Some(&mut shfi),
+            std::mem::size_of::<SHFILEINFOW>() as u32,
+            SHGFI_ICON | SHGFI_LARGEICON,
+        );
+        if res == 0 || shfi.hIcon.is_invalid() {
+            None
+        } else {
+            let hicon = shfi.hIcon;
+            let mut icon_info = ICONINFO::default();
+            let mut result_url = None;
+
+            if GetIconInfo(hicon, &mut icon_info).is_ok() {
+                let hbm = if !icon_info.hbmColor.is_invalid() {
+                    icon_info.hbmColor
+                } else {
+                    icon_info.hbmMask
+                };
+                let mut bmp = BITMAP::default();
+                if GetObjectW(
+                    hbm.into(),
+                    std::mem::size_of::<BITMAP>() as i32,
+                    Some((&mut bmp as *mut BITMAP).cast()),
+                ) > 0
+                    && bmp.bmWidth > 0
+                    && bmp.bmHeight > 0
+                {
+                    let width = bmp.bmWidth;
+                    let height = bmp.bmHeight;
+                    let hdc_screen = GetDC(None);
+                    let hdc_mem = CreateCompatibleDC(Some(hdc_screen));
+
+                    let mut bmi = BITMAPINFO::default();
+                    bmi.bmiHeader = BITMAPINFOHEADER {
+                        biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                        biWidth: width,
+                        biHeight: height,
+                        biPlanes: 1,
+                        biBitCount: 32,
+                        biCompression: BI_RGB.0,
+                        ..Default::default()
+                    };
+
+                    let pixel_bytes_len = (width * height * 4) as usize;
+                    let mut pixels = vec![0u8; pixel_bytes_len];
+                    let lines = GetDIBits(
+                        hdc_mem,
+                        hbm,
+                        0,
+                        height as u32,
+                        Some(pixels.as_mut_ptr().cast()),
+                        &mut bmi,
+                        DIB_RGB_COLORS,
+                    );
+
+                    let _ = DeleteDC(hdc_mem);
+                    let _ = ReleaseDC(None, hdc_screen);
+
+                    if lines > 0 {
+                        let file_size = 14 + 40 + pixel_bytes_len as u32;
+                        let mut bmp_file = Vec::with_capacity(file_size as usize);
+                        // BITMAPFILEHEADER (14 bytes)
+                        bmp_file.extend_from_slice(b"BM");
+                        bmp_file.extend_from_slice(&file_size.to_le_bytes());
+                        bmp_file.extend_from_slice(&0u16.to_le_bytes());
+                        bmp_file.extend_from_slice(&0u16.to_le_bytes());
+                        bmp_file.extend_from_slice(&54u32.to_le_bytes());
+                        // BITMAPINFOHEADER (40 bytes)
+                        bmp_file.extend_from_slice(&40u32.to_le_bytes());
+                        bmp_file.extend_from_slice(&width.to_le_bytes());
+                        bmp_file.extend_from_slice(&height.to_le_bytes());
+                        bmp_file.extend_from_slice(&1u16.to_le_bytes());
+                        bmp_file.extend_from_slice(&32u16.to_le_bytes());
+                        bmp_file.extend_from_slice(&0u32.to_le_bytes());
+                        bmp_file.extend_from_slice(&(pixel_bytes_len as u32).to_le_bytes());
+                        bmp_file.extend_from_slice(&0i32.to_le_bytes());
+                        bmp_file.extend_from_slice(&0i32.to_le_bytes());
+                        bmp_file.extend_from_slice(&0u32.to_le_bytes());
+                        bmp_file.extend_from_slice(&0u32.to_le_bytes());
+                        bmp_file.extend_from_slice(&pixels);
+
+                        result_url = Some(format!("data:image/bmp;base64,{}", base64_encode(&bmp_file)));
+                    }
+                }
+
+                if !icon_info.hbmColor.is_invalid() {
+                    let _ = DeleteObject(icon_info.hbmColor.into());
+                }
+                if !icon_info.hbmMask.is_invalid() {
+                    let _ = DeleteObject(icon_info.hbmMask.into());
+                }
+            }
+            let _ = DestroyIcon(hicon);
+            result_url
+        }
+    };
+
+    if let Ok(mut guard) = cache.lock() {
+        guard.insert(exe_path.to_string(), extracted.clone());
+    }
+    extracted
+}
+
+#[cfg(windows)]
+fn get_process_info(pid: u32) -> (String, String, Option<String>) {
     if pid == 0 {
-        return ("System Audio".to_string(), "System".to_string());
+        return ("System Audio".to_string(), "System".to_string(), None);
     }
 
     unsafe {
@@ -275,7 +421,7 @@ fn get_process_info(pid: u32) -> (String, String) {
             Ok(h) => h,
             Err(_) => {
                 let default_name = format!("Process ({})", pid);
-                return (default_name.clone(), default_name);
+                return (default_name.clone(), default_name, None);
             }
         };
 
@@ -306,28 +452,29 @@ fn get_process_info(pid: u32) -> (String, String) {
                     .and_then(|n| n.to_str())
                     .unwrap_or(&file_name)
                     .to_string();
+                let icon = extract_exe_icon_data_url(&full_path);
 
                 // 1. Check known friendly name map (highest fidelity for popular apps like WhatsApp, Edge, Spotify)
                 if let Some(known) = get_known_app_name(&stem) {
-                    return (known.to_string(), file_name);
+                    return (known.to_string(), file_name, icon);
                 }
 
                 // 2. Check UWP / MSIX package manifest for Windows Store apps (WhatsApp, Spotify Store, etc.)
                 if let Some(uwp_name) = get_uwp_package_display_name(handle) {
-                    return (uwp_name, file_name);
+                    return (uwp_name, file_name, icon);
                 }
 
                 // 3. Query executable FileDescription or ProductName embedded version resource
                 if let Some(desc) = get_file_description(&full_path) {
-                    return (desc, file_name);
+                    return (desc, file_name, icon);
                 }
 
-                return (stem, file_name);
+                return (stem, file_name, icon);
             }
         }
 
         let fallback = format!("Process ({})", pid);
-        (fallback.clone(), fallback)
+        (fallback.clone(), fallback, None)
     }
 }
 
@@ -419,7 +566,7 @@ pub fn list_sessions() -> Result<Vec<AppSession>, String> {
                     (1.0, false)
                 };
 
-                let (app_name, process_name) = get_process_info(pid);
+                let (app_name, process_name, icon) = get_process_info(pid);
 
                 // Prefer the persisted per-app routing device; fall back to the enumeration device
                 let resolved_device_id = get_persisted_device_for_pid(pid)
@@ -430,7 +577,7 @@ pub fn list_sessions() -> Result<Vec<AppSession>, String> {
                     pid,
                     app_name,
                     process_name,
-                    icon: None,
+                    icon,
                     volume,
                     is_muted,
                     current_device_id: Some(resolved_device_id),
