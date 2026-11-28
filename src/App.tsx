@@ -13,6 +13,7 @@ import {
 } from "./services/audioApi";
 import { DeviceHeader } from "./components/DeviceHeader";
 import { DeviceOrbitNode } from "./components/DeviceOrbitNode";
+import { BottomStatusBar } from "./components/BottomStatusBar";
 import { MenuBar } from "./components/ui/bottom-menu";
 import { getAudioMenuItems, NavTab } from "./components/ui/audio-menu-items";
 
@@ -342,37 +343,12 @@ function App() {
 
       </main>
 
-      {/* Real-time Bottom Status Bar */}
-      <footer className="bottom-status-bar" aria-label="Audio Engine Status">
-        <div className="status-bar-left">
-          <span className="status-dot-live" aria-hidden="true" />
-          <span className="status-item">
-            Audio Sync: <strong>{pollLatencyMs}ms</strong>
-          </span>
-          <span className="status-sep">•</span>
-          <span className="status-item">
-            Active Streams: <strong>{effectiveSessions.length}</strong>
-          </span>
-          <span className="status-sep">•</span>
-          <span className="status-item">
-            Devices: <strong>{activeFilteredDevices.length}</strong>
-          </span>
-        </div>
-        <div className="status-bar-right">
-          <button
-            type="button"
-            className="status-reset-btn"
-            onClick={handleResetAllLinks}
-            title="Route all apps back to the default playback device"
-          >
-            Reset All Matrix Links
-          </button>
-          <span className="status-sep">•</span>
-          <span className="status-hint">
-            Drag &amp; drop any app bubble onto a device orbit to route
-          </span>
-        </div>
-      </footer>
+      <BottomStatusBar
+        pollLatencyMs={pollLatencyMs}
+        activeStreamsCount={effectiveSessions.length}
+        devicesCount={activeFilteredDevices.length}
+        onResetAllLinks={handleResetAllLinks}
+      />
 
       {draggingSession && dragPos && (
         <div
