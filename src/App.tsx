@@ -27,6 +27,7 @@ function App() {
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
   const [hoveredDeviceId, setHoveredDeviceId] = useState<string | null>(null);
   const [routedOverrides, setRoutedOverrides] = useState<Record<number, string>>({});
+  const [pollLatencyMs, setPollLatencyMs] = useState<number>(0);
 
   const showToast = (msg: string, ok = true) => {
     setToast({ msg, ok });
@@ -35,11 +36,13 @@ function App() {
 
   const refreshAudioData = useCallback(async () => {
     setLoading(true);
+    const t0 = performance.now();
     try {
       const [fetchedDevices, fetchedSessions] = await Promise.all([
         getAudioDevices(),
         getAppSessions(),
       ]);
+      setPollLatencyMs(Math.round(performance.now() - t0));
       setDevices(fetchedDevices);
       setSessions(fetchedSessions);
     } catch (err) {
@@ -53,11 +56,13 @@ function App() {
     refreshAudioData();
     // Auto-refresh devices and sessions every 2 seconds to keep volumes, devices, and sessions live
     const interval = setInterval(async () => {
+      const t0 = performance.now();
       try {
         const [fetchedDevices, fetchedSessions] = await Promise.all([
           getAudioDevices(),
           getAppSessions(),
         ]);
+        setPollLatencyMs(Math.round(performance.now() - t0));
         setDevices(fetchedDevices);
         setSessions(fetchedSessions);
       } catch (err) {
@@ -207,6 +212,31 @@ function App() {
     [sessions, routedOverrides]
   );
 
+  const handleResetAllLinks = useCallback(async () => {
+    if (!defaultPlaybackDevice) {
+      showToast("No default playback device found", false);
+      return;
+    }
+    const nonDefaultSessions = effectiveSessions.filter(
+      (s) => s.currentDeviceId && s.currentDeviceId !== defaultPlaybackDevice.id
+    );
+    setRoutedOverrides({});
+    if (nonDefaultSessions.length === 0) {
+      showToast("All apps are already on the default device");
+      return;
+    }
+    try {
+      await Promise.all(
+        nonDefaultSessions.map((s) => routeAppToDevice(s.pid, defaultPlaybackDevice.id))
+      );
+      showToast(`Reset ${nonDefaultSessions.length} app(s) to default device ✓`);
+      await refreshAudioData();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showToast(`Reset failed: ${msg}`, false);
+    }
+  }, [defaultPlaybackDevice, effectiveSessions, refreshAudioData]);
+
   const handleStartAppDrag = useCallback((session: AppSession, clientX: number, clientY: number) => {
     setDraggingSession(session);
     setDragPos({ x: clientX, y: clientY });
@@ -311,6 +341,38 @@ function App() {
         )}
 
       </main>
+
+      {/* Real-time Bottom Status Bar */}
+      <footer className="bottom-status-bar" aria-label="Audio Engine Status">
+        <div className="status-bar-left">
+          <span className="status-dot-live" aria-hidden="true" />
+          <span className="status-item">
+            Audio Sync: <strong>{pollLatencyMs}ms</strong>
+          </span>
+          <span className="status-sep">•</span>
+          <span className="status-item">
+            Active Streams: <strong>{effectiveSessions.length}</strong>
+          </span>
+          <span className="status-sep">•</span>
+          <span className="status-item">
+            Devices: <strong>{activeFilteredDevices.length}</strong>
+          </span>
+        </div>
+        <div className="status-bar-right">
+          <button
+            type="button"
+            className="status-reset-btn"
+            onClick={handleResetAllLinks}
+            title="Route all apps back to the default playback device"
+          >
+            Reset All Matrix Links
+          </button>
+          <span className="status-sep">•</span>
+          <span className="status-hint">
+            Drag &amp; drop any app bubble onto a device orbit to route
+          </span>
+        </div>
+      </footer>
 
       {draggingSession && dragPos && (
         <div
