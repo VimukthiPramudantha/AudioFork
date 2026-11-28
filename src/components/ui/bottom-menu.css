@@ -1,9 +1,9 @@
-/* Floating Bottom Menu Bar Container */
+/* Floating Left-Side Vertical Menu Bar Container */
 .bottom-menu-container {
   position: fixed;
-  bottom: 1.5rem;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 50%;
+  left: 1rem;
+  transform: translateY(-50%);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -16,9 +16,10 @@
 .bottom-menu-dock {
   pointer-events: auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.45rem 0.75rem;
+  padding: 0.75rem 0.45rem;
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -51,7 +52,7 @@
 }
 
 .bottom-menu-item:hover {
-  transform: translateY(-3px) scale(1.1);
+  transform: translateX(3px) scale(1.1);
   color: #023e8a;
   background: #f0faff;
   border-color: rgba(173, 232, 244, 0.8);
@@ -123,12 +124,12 @@
   background: transparent;
 }
 
-/* Light clean tooltip on hover */
+/* Light clean tooltip on hover (appears to the right of vertical dock) */
 .bottom-menu-tooltip {
   position: absolute;
-  bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%) translateY(4px) scale(0.95);
+  top: 50%;
+  left: calc(100% + 12px);
+  transform: translateY(-50%) translateX(-4px) scale(0.95);
   padding: 0.35rem 0.65rem;
   background: #ffffff;
   color: #023e8a;
@@ -151,16 +152,16 @@
 .bottom-menu-tooltip::after {
   content: "";
   position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 50%;
+  right: 100%;
+  transform: translateY(-50%);
   border-width: 4px;
   border-style: solid;
-  border-color: #ffffff transparent transparent transparent;
+  border-color: transparent #ffffff transparent transparent;
 }
 
 .bottom-menu-item:hover .bottom-menu-tooltip {
   opacity: 1;
   visibility: visible;
-  transform: translateX(-50%) translateY(0) scale(1);
+  transform: translateY(-50%) translateX(0) scale(1);
 }
