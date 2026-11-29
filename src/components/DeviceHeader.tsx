@@ -41,14 +41,21 @@ export const DeviceHeader: React.FC<DeviceHeaderProps> = ({
 
       <div className="header-defaults">
         <div className="default-pill" title={defaultPlayback?.name || "None detected"}>
-          <span className="default-pill-icon" aria-hidden="true">🔊</span>
+          <span className="material-symbols-outlined default-pill-icon" aria-hidden="true">
+            {defaultPlayback?.name.toLowerCase().includes("headphone") ||
+            defaultPlayback?.name.toLowerCase().includes("headset")
+              ? "headphones"
+              : "speaker_2"}
+          </span>
           <span className="default-pill-label">Output</span>
           <strong className="default-pill-value">
             {defaultPlayback?.name || "None detected"}
           </strong>
         </div>
         <div className="default-pill" title={defaultCapture?.name || "None detected"}>
-          <span className="default-pill-icon" aria-hidden="true">🎙️</span>
+          <span className="material-symbols-outlined default-pill-icon" aria-hidden="true">
+            mic
+          </span>
           <span className="default-pill-label">Mic</span>
           <strong className="default-pill-value">
             {defaultCapture?.name || "None detected"}
