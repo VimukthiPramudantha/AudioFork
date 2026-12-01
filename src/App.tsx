@@ -404,12 +404,16 @@ function App() {
           style={{ left: dragPos.x, top: dragPos.y }}
         >
           <div className="drag-ghost-circle">
-            {draggingSession.appName
-              .split(/[\s.\-_]+/)
-              .filter(Boolean)
-              .slice(0, 2)
-              .map((w) => w[0]?.toUpperCase() || "")
-              .join("") || "AP"}
+            {draggingSession.icon ? (
+              <img src={draggingSession.icon} alt={draggingSession.appName} draggable={false} />
+            ) : (
+              draggingSession.appName
+                .split(/[\s.\-_]+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((w) => w[0]?.toUpperCase() || "")
+                .join("") || "AP"
+            )}
           </div>
           <span className="drag-ghost-label">{draggingSession.appName}</span>
         </div>

@@ -1273,6 +1273,11 @@ input[type=range].green-thumb::-webkit-slider-thumb { border-color: var(--green)
   font-size: 14px; font-weight: 700;
   box-shadow: 0 8px 24px rgba(0, 88, 188, 0.4);
   font-family: var(--font-display);
+  overflow: hidden;
+}
+.drag-ghost-circle img {
+  width: 100%; height: 100%;
+  object-fit: cover;
 }
 .drag-ghost-label {
   font-size: 11px; font-weight: 600;
