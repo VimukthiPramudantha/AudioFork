@@ -143,6 +143,7 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
                   transform: idx === 0 ? "none" : `scale(${1 - idx * 0.03})`,
                   transformOrigin: "top center",
                   opacity: idx === 0 ? 1 : 1 - idx * 0.15,
+                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06)",
                   pointerEvents: idx === 0 ? "auto" : "none",
                 }
               : undefined;
@@ -152,12 +153,6 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
                 key={session.pid}
                 className={`app-card${isDragging ? " dragging" : ""}`}
                 style={stackStyle}
-                onPointerDown={(e) => handlePointerDown(e, session)}
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.setData("text/plain", String(session.pid));
-                  e.dataTransfer.effectAllowed = "move";
-                }}
               >
                 {/* Top row: round icon + name + drag handle */}
                 <div className="app-card-top">
@@ -182,7 +177,19 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
                     <div className="app-card-sub">{session.processName}</div>
                   </div>
 
-                  <span className="material-symbols-outlined app-drag-handle">
+                  <span
+                    className="material-symbols-outlined app-drag-handle"
+                    title="Drag to route"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      handlePointerDown(e, session);
+                    }}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/plain", String(session.pid));
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
+                  >
                     drag_indicator
                   </span>
                 </div>
