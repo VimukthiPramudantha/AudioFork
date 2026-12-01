@@ -35,6 +35,7 @@ function App() {
   const [pollLatencyMs,    setPollLatencyMs]    = useState<number>(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showAllDevices,   setShowAllDevices]   = useState(false);
+  const [searchQuery,      setSearchQuery]      = useState("");
 
   /* ── Toast ───────────────────────────────── */
   const showToast = (msg: string, ok = true) => {
@@ -160,9 +161,14 @@ function App() {
   };
 
   /* ── Derived data ────────────────────────── */
+  const q = searchQuery.trim().toLowerCase();
+
   const filteredDevices = useMemo(
-    () => (showAllDevices ? devices : devices.filter((d) => d.state === "Active")),
-    [devices, showAllDevices]
+    () =>
+      (showAllDevices ? devices : devices.filter((d) => d.state === "Active")).filter(
+        (d) => !q || d.name.toLowerCase().includes(q)
+      ),
+    [devices, showAllDevices, q]
   );
 
   const renderDevices  = useMemo(() => filteredDevices.filter((d) => d.deviceType === "render"),  [filteredDevices]);
@@ -172,10 +178,16 @@ function App() {
     () =>
       sessions
         .filter((s) => s.pid !== 0)
+        .filter(
+          (s) =>
+            !q ||
+            s.appName.toLowerCase().includes(q) ||
+            s.processName.toLowerCase().includes(q)
+        )
         .map((s) =>
           routedOverrides[s.pid] ? { ...s, currentDeviceId: routedOverrides[s.pid] } : s
         ),
-    [sessions, routedOverrides]
+    [sessions, routedOverrides, q]
   );
 
   const counts = useMemo(() => ({
@@ -291,7 +303,8 @@ function App() {
 
         {/* Top bar */}
         <TopBar
-          devices={devices}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
           onRefresh={refreshAudioData}
           onToggleSidebar={() => setSidebarCollapsed((p) => !p)}
           showAllDevices={showAllDevices}
@@ -341,7 +354,6 @@ function App() {
                 onVolumeChange={handleVolumeChange}
                 onToggleMute={handleToggleMute}
                 onStartDrag={handleStartAppDrag}
-                onRoute={handleRoute}
                 draggingSession={draggingSession}
               />
 

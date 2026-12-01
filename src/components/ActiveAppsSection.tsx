@@ -7,7 +7,6 @@ interface ActiveAppsSectionProps {
   onVolumeChange: (pid: number, volume: number) => void;
   onToggleMute: (pid: number, currentMuted: boolean) => void;
   onStartDrag: (session: AppSession, clientX: number, clientY: number) => void;
-  onRoute: (pid: number, deviceId: string) => void;
   draggingSession: AppSession | null;
 }
 
@@ -44,7 +43,6 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
   onVolumeChange,
   onToggleMute,
   onStartDrag,
-  onRoute,
   draggingSession,
 }) => {
   const activeSessions = sessions.filter((s) => s.state === "Active");
@@ -127,7 +125,7 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
                   e.dataTransfer.effectAllowed = "move";
                 }}
               >
-                {/* Top row: icon + name + VU bars */}
+                {/* Top row: round icon + name + drag handle */}
                 <div className="app-card-top">
                   <div
                     className="app-icon-wrap initials"
@@ -146,47 +144,34 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
                       <span className="format-badge">
                         PID {session.pid}
                       </span>
-                      {session.state === "Active" && !session.isMuted && (
-                        <div className="vu-mini" style={{ marginLeft: "auto" }}>
-                          {[8, 12, 6, 10].map((h, i) => (
-                            <span
-                              key={i}
-                              style={{ height: h, background: color }}
-                            />
-                          ))}
-                        </div>
-                      )}
                     </div>
                     <div className="app-card-sub">{session.processName}</div>
                   </div>
+
+                  <span className="material-symbols-outlined app-drag-handle">
+                    drag_indicator
+                  </span>
                 </div>
 
-                {/* Routed-to row */}
+                {/* Target row (no dropdown) + playing bars */}
                 <div className={`app-routed-row${!routedDevice ? " unassigned" : ""}`}>
                   <div className="app-routed-left">
                     <span className="material-symbols-outlined">near_me</span>
-                    <span>Routed to:</span>
+                    <span>Target:</span>
                     <span className="app-routed-device">
                       {routedDevice ? routedDevice.name : "System Default"}
                     </span>
                   </div>
-                  {/* Route-to selector */}
-                  <select
-                    className="btn-set-default"
-                    value={session.currentDeviceId || ""}
-                    onChange={(e) => {
-                      if (e.target.value) onRoute(session.pid, e.target.value);
-                    }}
-                    style={{ cursor: "pointer" }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <option value="">Set Default</option>
-                    {playbackDevices.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}{d.isDefault ? " ✓" : ""}
-                      </option>
-                    ))}
-                  </select>
+                  {session.state === "Active" && !session.isMuted && (
+                    <div className="vu-mini" aria-label="Playing audio">
+                      {[8, 12, 6, 10, 4].map((h, i) => (
+                        <span
+                          key={i}
+                          style={{ height: h }}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Volume row */}
@@ -208,7 +193,7 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
                     type="range"
                     min={0} max={1} step={0.01}
                     value={vol}
-                    style={{ background: sliderBg(vol, color), flex: 1 }}
+                    style={{ background: sliderBg(vol, "#0070eb"), flex: 1 }}
                     onChange={(e) => {
                       e.stopPropagation();
                       onVolumeChange(session.pid, parseFloat(e.target.value));
@@ -217,10 +202,6 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
                   />
 
                   <span className="vol-pct">{session.isMuted ? "Muted" : `${pct}%`}</span>
-
-                  <span className="material-symbols-outlined" style={{ fontSize: 15, color: "var(--text-secondary)", cursor: "pointer" }}>
-                    volume_up
-                  </span>
                 </div>
               </div>
             );
