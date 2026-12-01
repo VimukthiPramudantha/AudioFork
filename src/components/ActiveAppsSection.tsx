@@ -241,6 +241,11 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
             );
           })
         )}
+        {isStacked && (
+          <div className="stack-count-pill">
+            +{sessions.length - 1} more {sessions.length - 1 === 1 ? "app" : "apps"} behind · Click to expand
+          </div>
+        )}
       </div>
     </section>
   );

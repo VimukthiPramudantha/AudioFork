@@ -253,6 +253,11 @@ export const OutputEndpointsSection: React.FC<OutputEndpointsSectionProps> = ({
             );
           })
         )}
+        {isStacked && (
+          <div className="stack-count-pill">
+            +{renderDevices.length - 1} more {renderDevices.length - 1 === 1 ? "device" : "devices"} behind · Click to expand
+          </div>
+        )}
       </div>
     </section>
   );

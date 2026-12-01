@@ -586,6 +586,24 @@ html, body {
   cursor: pointer;
 }
 
+.stack-count-pill {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  box-shadow: var(--shadow-xs);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* ── App Card ── */
 .app-card {
   border-radius: var(--radius-md);
