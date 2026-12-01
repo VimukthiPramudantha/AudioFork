@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { AppSession, AudioDevice } from "../types/audio";
 
 interface ActiveAppsSectionProps {
@@ -45,7 +45,9 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
   onStartDrag,
   draggingSession,
 }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
   const activeSessions = sessions.filter((s) => s.state === "Active");
+  const isStacked = sessions.length > 1 && !isExpanded;
 
   const handlePointerDown = (e: React.PointerEvent, session: AppSession) => {
     if (e.button !== 0) return;
@@ -83,6 +85,15 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
         </div>
         <div className="section-header-right">
           <span className="badge badge-primary">{activeSessions.length} Playing</span>
+          {sessions.length > 1 && (
+            <button
+              className="btn-set-default"
+              onClick={() => setIsExpanded((p) => !p)}
+              title={isExpanded ? "Stack apps" : "Expand all apps"}
+            >
+              {isExpanded ? "Stack" : `Expand (${sessions.length})`}
+            </button>
+          )}
           <button className="icon-btn" title="Mute all apps">
             <span className="material-symbols-outlined">volume_off</span>
           </button>
@@ -98,14 +109,19 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
         Drag any app card onto an output endpoint to route its audio
       </div>
 
-      {/* App list */}
-      <div className="app-list">
+      {/* App list (stacked or expanded) */}
+      <div
+        className={`app-list${isStacked ? " is-stacked" : ""}`}
+        onClick={() => {
+          if (isStacked) setIsExpanded(true);
+        }}
+      >
         {sessions.length === 0 ? (
           <div style={{ padding: "24px", textAlign: "center", color: "var(--text-muted)", fontSize: 12 }}>
             No active audio sessions found
           </div>
         ) : (
-          sessions.map((session) => {
+          sessions.map((session, idx) => {
             const color = colorFor(session.appName);
             const vol = session.volume ?? 0;
             const pct = Math.round(vol * 100);
@@ -114,10 +130,28 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
             );
             const isDragging = draggingSession?.pid === session.pid;
 
+            // When stacked, only render top 3 cards visually
+            if (isStacked && idx > 2) return null;
+
+            const stackStyle: React.CSSProperties | undefined = isStacked
+              ? {
+                  position: idx === 0 ? "relative" : "absolute",
+                  top: idx === 0 ? 0 : idx * 10,
+                  left: 0,
+                  right: 0,
+                  zIndex: sessions.length - idx,
+                  transform: idx === 0 ? "none" : `scale(${1 - idx * 0.03})`,
+                  transformOrigin: "top center",
+                  opacity: idx === 0 ? 1 : 1 - idx * 0.15,
+                  pointerEvents: idx === 0 ? "auto" : "none",
+                }
+              : undefined;
+
             return (
               <div
                 key={session.pid}
                 className={`app-card${isDragging ? " dragging" : ""}`}
+                style={stackStyle}
                 onPointerDown={(e) => handlePointerDown(e, session)}
                 draggable
                 onDragStart={(e) => {

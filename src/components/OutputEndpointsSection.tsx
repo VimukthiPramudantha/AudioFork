@@ -176,7 +176,9 @@ export const OutputEndpointsSection: React.FC<OutputEndpointsSectionProps> = ({
   onRefresh,
   hoveredDeviceId,
 }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
   const renderDevices = devices.filter((d) => d.deviceType === "render");
+  const isStacked = renderDevices.length > 1 && !isExpanded;
 
   return (
     <section className="section-card">
@@ -193,31 +195,61 @@ export const OutputEndpointsSection: React.FC<OutputEndpointsSectionProps> = ({
         </div>
         <div className="section-header-right">
           <span className="badge badge-green">{renderDevices.length} Devices</span>
+          {renderDevices.length > 1 && (
+            <button
+              className="btn-set-default"
+              onClick={() => setIsExpanded((p) => !p)}
+              title={isExpanded ? "Stack devices" : "Expand all devices"}
+            >
+              {isExpanded ? "Stack" : `Expand (${renderDevices.length})`}
+            </button>
+          )}
           <button className="icon-btn" onClick={onRefresh} title="Refresh hardware">
             <span className="material-symbols-outlined">sync</span>
           </button>
         </div>
       </div>
 
-      <div className="endpoint-list">
+      <div
+        className={`endpoint-list${isStacked ? " is-stacked" : ""}`}
+        onClick={() => {
+          if (isStacked) setIsExpanded(true);
+        }}
+      >
         {renderDevices.length === 0 ? (
           <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)", fontSize: 12 }}>
             No output devices found
           </div>
         ) : (
-          renderDevices.map((device) => {
+          renderDevices.map((device, idx) => {
+            if (isStacked && idx > 2) return null;
             const assigned = sessions.filter((s) => s.currentDeviceId === device.id);
+            const stackStyle: React.CSSProperties | undefined = isStacked
+              ? {
+                  position: idx === 0 ? "relative" : "absolute",
+                  top: idx === 0 ? 0 : idx * 10,
+                  left: 0,
+                  right: 0,
+                  zIndex: renderDevices.length - idx,
+                  transform: idx === 0 ? "none" : `scale(${1 - idx * 0.03})`,
+                  transformOrigin: "top center",
+                  opacity: idx === 0 ? 1 : 1 - idx * 0.15,
+                  pointerEvents: idx === 0 ? "auto" : "none",
+                }
+              : undefined;
+
             return (
-              <EndpointCard
-                key={device.id}
-                device={device}
-                assignedSessions={assigned}
-                onSetDefault={onSetDefault}
-                onVolumeChange={onDeviceVolumeChange}
-                onToggleMute={onDeviceToggleMute}
-                onRouteApp={onRouteApp}
-                isHovered={hoveredDeviceId === device.id}
-              />
+              <div key={device.id} style={stackStyle}>
+                <EndpointCard
+                  device={device}
+                  assignedSessions={assigned}
+                  onSetDefault={onSetDefault}
+                  onVolumeChange={onDeviceVolumeChange}
+                  onToggleMute={onDeviceToggleMute}
+                  onRouteApp={onRouteApp}
+                  isHovered={hoveredDeviceId === device.id}
+                />
+              </div>
             );
           })
         )}

@@ -580,6 +580,11 @@ html, body {
   gap: 10px;
   padding: 12px 20px 20px;
 }
+.app-list.is-stacked {
+  position: relative;
+  padding-bottom: 40px;
+  cursor: pointer;
+}
 
 /* ── App Card ── */
 .app-card {
@@ -757,6 +762,11 @@ input[type=range].green-thumb::-webkit-slider-thumb { border-color: var(--green)
 .endpoint-list {
   display: flex; flex-direction: column; gap: 12px;
   padding: 12px 20px 20px;
+}
+.endpoint-list.is-stacked {
+  position: relative;
+  padding-bottom: 40px;
+  cursor: pointer;
 }
 
 .endpoint-card {
