@@ -1184,16 +1184,17 @@ input[type=range].green-thumb::-webkit-slider-thumb { border-color: var(--green)
 }
 .mic-app-footer-btn:hover { text-decoration: underline; }
 
-/* ══════════════════════════════════════════════
-   BOTTOM STATUS BAR
-══════════════════════════════════════════════ */
 .status-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 20px;
   background: var(--surface);
-  border-radius: var(--radius-md);
-  border: 1px solid rgba(193, 198, 215, 0.3);
+  border: 1px solid rgba(193, 198, 215, 0.35);
+  flex-shrink: 0;
   flex-wrap: wrap;
+  border-radius: 10px;
+  margin: 0px 5px 10px 5px;
+  box-shadow: #1a1b1f;
+
 }
 .status-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .status-right { display: flex; align-items: center; gap: 12px; }

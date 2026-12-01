@@ -386,15 +386,15 @@ function App() {
             />
           )}
 
-          {/* Status Bar */}
-          <BottomStatusBar
-            pollLatencyMs={pollLatencyMs}
-            activeStreamsCount={effectiveSessions.length}
-            devicesCount={filteredDevices.length}
-            onResetAllLinks={handleResetAllLinks}
-          />
-
         </div>{/* /main-scroll */}
+
+        {/* Status Bar pinned at bottom */}
+        <BottomStatusBar
+          pollLatencyMs={pollLatencyMs}
+          activeStreamsCount={effectiveSessions.length}
+          devicesCount={filteredDevices.length}
+          onResetAllLinks={handleResetAllLinks}
+        />
       </div>{/* /main-area */}
 
       {/* Drag Ghost Bubble */}
