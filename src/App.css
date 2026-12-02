@@ -588,6 +588,80 @@ html, body {
   to   { stroke-dashoffset: 0; }
 }
 
+/* ══════════════════════════════════════════════
+   NODE GRAPH VIEW (Read-only)
+══════════════════════════════════════════════ */
+.node-graph-canvas {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  padding: 24px 28px;
+  min-height: 360px;
+  background: radial-gradient(circle, rgba(193,198,215,0.35) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.node-graph-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 2;
+}
+.node-graph-col-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 2px;
+}
+.node-graph-empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.graph-node {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid rgba(193,198,215,0.4);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  position: relative;
+}
+.graph-node-app { border-left: 3px solid var(--primary); }
+.graph-node-device { border-right: 3px solid var(--green); }
+.graph-node-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.graph-node-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.graph-node-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.graph-port {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--primary);
+  flex-shrink: 0;
+}
+
 /* ── Drag Hint Banner ── */
 .drag-hint {
   display: flex; align-items: center; gap: 8px;

@@ -20,6 +20,7 @@ import { OutputEndpointsSection } from "./components/OutputEndpointsSection";
 import { AudioInputSection }      from "./components/AudioInputSection";
 import { BottomStatusBar }        from "./components/BottomStatusBar";
 import { ConnectionLinesOverlay } from "./components/ConnectionLinesOverlay";
+import { NodeGraphView }          from "./components/NodeGraphView";
 
 export type NavTab = "all" | "sounds" | "mic" | "apps";
 
@@ -37,6 +38,7 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showAllDevices,   setShowAllDevices]   = useState(false);
   const [searchQuery,      setSearchQuery]      = useState("");
+  const [viewMode,         setViewMode]         = useState<"matrix" | "graph">("matrix");
   const topRowRef = useRef<HTMLDivElement | null>(null);
 
   /* ── Toast ───────────────────────────────── */
@@ -334,11 +336,17 @@ function App() {
             </div>
             <div className="page-header-right">
               <div className="view-toggle">
-                <button className="active">
+                <button
+                  className={viewMode === "matrix" ? "active" : ""}
+                  onClick={() => setViewMode("matrix")}
+                >
                   <span className="material-symbols-outlined">splitscreen</span>
                   Matrix
                 </button>
-                <button>
+                <button
+                  className={viewMode === "graph" ? "active" : ""}
+                  onClick={() => setViewMode("graph")}
+                >
                   <span className="material-symbols-outlined">account_tree</span>
                   Node Graph
                 </button>
@@ -346,52 +354,59 @@ function App() {
             </div>
           </div>
 
-          {/* ── Section 1 + 2: Active Apps  |  Output Endpoints ── */}
-          {(activeTab === "all" || activeTab === "sounds" || activeTab === "apps") && (
-            <div className="top-row" ref={topRowRef}>
-              {showOutputSection && (
-                <ConnectionLinesOverlay
-                  containerRef={topRowRef}
-                  sessions={displayedSessions}
-                />
-              )}
-              {/* Active Apps */}
-              <ActiveAppsSection
-                sessions={displayedSessions}
-                playbackDevices={renderDevices}
-                onVolumeChange={handleVolumeChange}
-                onToggleMute={handleToggleMute}
-                onStartDrag={handleStartAppDrag}
-                draggingSession={draggingSession}
-              />
+          {/* ── Node Graph Mode (read-only) ── */}
+          {viewMode === "graph" ? (
+            <NodeGraphView sessions={effectiveSessions} devices={renderDevices} />
+          ) : (
+            <>
+              {/* ── Section 1 + 2: Active Apps  |  Output Endpoints ── */}
+              {(activeTab === "all" || activeTab === "sounds" || activeTab === "apps") && (
+                <div className="top-row" ref={topRowRef}>
+                  {showOutputSection && (
+                    <ConnectionLinesOverlay
+                      containerRef={topRowRef}
+                      sessions={displayedSessions}
+                    />
+                  )}
+                  {/* Active Apps */}
+                  <ActiveAppsSection
+                    sessions={displayedSessions}
+                    playbackDevices={renderDevices}
+                    onVolumeChange={handleVolumeChange}
+                    onToggleMute={handleToggleMute}
+                    onStartDrag={handleStartAppDrag}
+                    draggingSession={draggingSession}
+                  />
 
-              {/* Output Endpoints — hidden in apps-only view */}
-              {showOutputSection && (
-                <OutputEndpointsSection
-                  devices={renderDevices}
+                  {/* Output Endpoints — hidden in apps-only view */}
+                  {showOutputSection && (
+                    <OutputEndpointsSection
+                      devices={renderDevices}
+                      sessions={effectiveSessions}
+                      onSetDefault={handleSetDefault}
+                      onDeviceVolumeChange={handleDeviceVolumeChange}
+                      onDeviceToggleMute={handleDeviceToggleMute}
+                      onRouteApp={handleRoute}
+                      onRefresh={refreshAudioData}
+                      hoveredDeviceId={hoveredDeviceId}
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* ── Section 3: Audio Input (All tab & Mic tab) ── */}
+              {showInputSection && (
+                <AudioInputSection
+                  captureDevices={captureDevices}
                   sessions={effectiveSessions}
-                  onSetDefault={handleSetDefault}
+                  onSetDefaultInput={handleSetDefault}
                   onDeviceVolumeChange={handleDeviceVolumeChange}
                   onDeviceToggleMute={handleDeviceToggleMute}
-                  onRouteApp={handleRoute}
-                  onRefresh={refreshAudioData}
-                  hoveredDeviceId={hoveredDeviceId}
+                  onAppVolumeChange={handleVolumeChange}
+                  onAppToggleMute={handleToggleMute}
                 />
               )}
-            </div>
-          )}
-
-          {/* ── Section 3: Audio Input (All tab & Mic tab) ── */}
-          {showInputSection && (
-            <AudioInputSection
-              captureDevices={captureDevices}
-              sessions={effectiveSessions}
-              onSetDefaultInput={handleSetDefault}
-              onDeviceVolumeChange={handleDeviceVolumeChange}
-              onDeviceToggleMute={handleDeviceToggleMute}
-              onAppVolumeChange={handleVolumeChange}
-              onAppToggleMute={handleToggleMute}
-            />
+            </>
           )}
 
         </div>{/* /main-scroll */}
