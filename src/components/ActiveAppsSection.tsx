@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useRef, useLayoutEffect } from "react";
 import { AppSession, AudioDevice } from "../types/audio";
 
 interface ActiveAppsSectionProps {
@@ -46,8 +46,55 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
   draggingSession,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const activeSessions = sessions.filter((s) => s.state === "Active");
-  const isStacked = sessions.length > 1 && !isExpanded;
+  const prevTopsRef = useRef<Map<number, number>>(new Map());
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  // Sort apps to match their connected device's position (top device -> top, bottom device -> bottom)
+  const orderedSessions = useMemo(() => {
+    const deviceOrder = new Map<string, number>();
+    playbackDevices.forEach((d, i) => deviceOrder.set(d.id, i));
+    return [...sessions].sort((a, b) => {
+      const idxA = a.currentDeviceId !== undefined ? (deviceOrder.get(a.currentDeviceId) ?? 9999) : 9999;
+      const idxB = b.currentDeviceId !== undefined ? (deviceOrder.get(b.currentDeviceId) ?? 9999) : 9999;
+      return idxA - idxB;
+    });
+  }, [sessions, playbackDevices]);
+
+  const activeSessions = orderedSessions.filter((s) => s.state === "Active");
+  const isStacked = orderedSessions.length > 1 && !isExpanded;
+
+  // FLIP animation when app order changes
+  useLayoutEffect(() => {
+    const listEl = listRef.current;
+    if (!listEl || isStacked) {
+      prevTopsRef.current.clear();
+      return;
+    }
+
+    const cards = Array.from(listEl.querySelectorAll<HTMLElement>("[data-app-pid]"));
+    const nextTops = new Map<number, number>();
+
+    cards.forEach((el) => {
+      const pid = Number(el.dataset.appPid);
+      const top = el.getBoundingClientRect().top;
+      nextTops.set(pid, top);
+
+      const prevTop = prevTopsRef.current.get(pid);
+      if (prevTop !== undefined) {
+        const dy = prevTop - top;
+        if (Math.abs(dy) > 1) {
+          el.style.transition = "none";
+          el.style.transform = `translateY(${dy}px)`;
+          requestAnimationFrame(() => {
+            el.style.transition = "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)";
+            el.style.transform = "translateY(0)";
+          });
+        }
+      }
+    });
+
+    prevTopsRef.current = nextTops;
+  }, [orderedSessions, isStacked]);
 
   const handlePointerDown = (e: React.PointerEvent, session: AppSession) => {
     if (e.button !== 0) return;
@@ -111,17 +158,18 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
 
       {/* App list (stacked or expanded) */}
       <div
+        ref={listRef}
         className={`app-list${isStacked ? " is-stacked" : ""}`}
         onClick={() => {
           if (isStacked) setIsExpanded(true);
         }}
       >
-        {sessions.length === 0 ? (
+        {orderedSessions.length === 0 ? (
           <div style={{ padding: "24px", textAlign: "center", color: "var(--text-muted)", fontSize: 12 }}>
             No active audio sessions found
           </div>
         ) : (
-          sessions.map((session, idx) => {
+          orderedSessions.map((session, idx) => {
             const color = colorFor(session.appName);
             const vol = session.volume ?? 0;
             const pct = Math.round(vol * 100);
@@ -153,6 +201,7 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
                 key={session.pid}
                 className={`app-card${isDragging ? " dragging" : ""}`}
                 style={stackStyle}
+                data-app-pid={session.pid}
               >
                 {/* Top row: round icon + name + drag handle */}
                 <div className="app-card-top">

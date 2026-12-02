@@ -558,8 +558,34 @@ html, body {
   grid-template-columns: 1fr 1fr;
   gap: 20px;
   align-items: start;
+  position: relative;
 }
 @media (max-width: 1100px) { .top-row { grid-template-columns: 1fr; } }
+
+/* ── Dotted Snake Connection Lines ── */
+.connection-lines-svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  overflow: visible;
+}
+.connection-snake-line {
+  stroke: var(--primary);
+  stroke-width: 1.75;
+  stroke-dasharray: 4 5;
+  stroke-linecap: round;
+  opacity: 0.7;
+  animation: snake-flow 1.2s linear infinite;
+}
+.connection-dot {
+  fill: var(--primary);
+  opacity: 0.85;
+}
+@keyframes snake-flow {
+  from { stroke-dashoffset: 18; }
+  to   { stroke-dashoffset: 0; }
+}
 
 /* ── Drag Hint Banner ── */
 .drag-hint {

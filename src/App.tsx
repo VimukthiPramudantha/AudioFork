@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import "./App.css";
 import { AudioDevice, AppSession } from "./types/audio";
 import {
@@ -19,6 +19,7 @@ import { ActiveAppsSection }      from "./components/ActiveAppsSection";
 import { OutputEndpointsSection } from "./components/OutputEndpointsSection";
 import { AudioInputSection }      from "./components/AudioInputSection";
 import { BottomStatusBar }        from "./components/BottomStatusBar";
+import { ConnectionLinesOverlay } from "./components/ConnectionLinesOverlay";
 
 export type NavTab = "all" | "sounds" | "mic" | "apps";
 
@@ -36,6 +37,7 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showAllDevices,   setShowAllDevices]   = useState(false);
   const [searchQuery,      setSearchQuery]      = useState("");
+  const topRowRef = useRef<HTMLDivElement | null>(null);
 
   /* ── Toast ───────────────────────────────── */
   const showToast = (msg: string, ok = true) => {
@@ -346,7 +348,13 @@ function App() {
 
           {/* ── Section 1 + 2: Active Apps  |  Output Endpoints ── */}
           {(activeTab === "all" || activeTab === "sounds" || activeTab === "apps") && (
-            <div className="top-row">
+            <div className="top-row" ref={topRowRef}>
+              {showOutputSection && (
+                <ConnectionLinesOverlay
+                  containerRef={topRowRef}
+                  sessions={displayedSessions}
+                />
+              )}
               {/* Active Apps */}
               <ActiveAppsSection
                 sessions={displayedSessions}
