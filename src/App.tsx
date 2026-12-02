@@ -13,7 +13,7 @@ import {
 } from "./services/audioApi";
 import { DeviceHeader } from "./components/DeviceHeader";
 import { DeviceOrbitNode } from "./components/DeviceOrbitNode";
-import { UnassignedAppsTray } from "./components/UnassignedAppsTray";
+import { BottomStatusBar } from "./components/BottomStatusBar";
 import { MenuBar } from "./components/ui/bottom-menu";
 import { getAudioMenuItems, NavTab } from "./components/ui/audio-menu-items";
 
@@ -27,8 +27,8 @@ function App() {
   const [draggingSession, setDraggingSession] = useState<AppSession | null>(null);
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
   const [hoveredDeviceId, setHoveredDeviceId] = useState<string | null>(null);
-  const [hoveredTray, setHoveredTray] = useState(false);
   const [routedOverrides, setRoutedOverrides] = useState<Record<number, string>>({});
+  const [pollLatencyMs, setPollLatencyMs] = useState<number>(0);
 
   const showToast = (msg: string, ok = true) => {
     setToast({ msg, ok });
@@ -37,11 +37,13 @@ function App() {
 
   const refreshAudioData = useCallback(async () => {
     setLoading(true);
+    const t0 = performance.now();
     try {
       const [fetchedDevices, fetchedSessions] = await Promise.all([
         getAudioDevices(),
         getAppSessions(),
       ]);
+      setPollLatencyMs(Math.round(performance.now() - t0));
       setDevices(fetchedDevices);
       setSessions(fetchedSessions);
     } catch (err) {
@@ -55,11 +57,13 @@ function App() {
     refreshAudioData();
     // Auto-refresh devices and sessions every 2 seconds to keep volumes, devices, and sessions live
     const interval = setInterval(async () => {
+      const t0 = performance.now();
       try {
         const [fetchedDevices, fetchedSessions] = await Promise.all([
           getAudioDevices(),
           getAppSessions(),
         ]);
+        setPollLatencyMs(Math.round(performance.now() - t0));
         setDevices(fetchedDevices);
         setSessions(fetchedSessions);
       } catch (err) {
@@ -209,16 +213,30 @@ function App() {
     [sessions, routedOverrides]
   );
 
-  // Apps with a currentDeviceId that matches a displayed device orbit that device.
-  // Only truly unassigned apps (no currentDeviceId, or assigned to a device not in the current view) appear in the tray.
-  const unassignedSessions = useMemo(() => {
-    const displayedIds = new Set(displayedDevices.map((d) => d.id));
-    return effectiveSessions.filter((s) => {
-      if (!s.currentDeviceId) return true;
-      if (!displayedIds.has(s.currentDeviceId)) return true;
-      return false;
-    });
-  }, [effectiveSessions, displayedDevices]);
+  const handleResetAllLinks = useCallback(async () => {
+    if (!defaultPlaybackDevice) {
+      showToast("No default playback device found", false);
+      return;
+    }
+    const nonDefaultSessions = effectiveSessions.filter(
+      (s) => s.currentDeviceId && s.currentDeviceId !== defaultPlaybackDevice.id
+    );
+    setRoutedOverrides({});
+    if (nonDefaultSessions.length === 0) {
+      showToast("All apps are already on the default device");
+      return;
+    }
+    try {
+      await Promise.all(
+        nonDefaultSessions.map((s) => routeAppToDevice(s.pid, defaultPlaybackDevice.id))
+      );
+      showToast(`Reset ${nonDefaultSessions.length} app(s) to default device ✓`);
+      await refreshAudioData();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showToast(`Reset failed: ${msg}`, false);
+    }
+  }, [defaultPlaybackDevice, effectiveSessions, refreshAudioData]);
 
   const handleStartAppDrag = useCallback((session: AppSession, clientX: number, clientY: number) => {
     setDraggingSession(session);
@@ -235,10 +253,6 @@ function App() {
         if (deviceEl) {
           return { type: "device" as const, id: deviceEl.dataset.dropDeviceId! };
         }
-        const trayEl = (el as HTMLElement).closest?.("[data-drop-tray='true']") as HTMLElement | null;
-        if (trayEl) {
-          return { type: "tray" as const };
-        }
       }
       return null;
     };
@@ -247,20 +261,16 @@ function App() {
       setDragPos({ x: e.clientX, y: e.clientY });
       const target = findDropTarget(e.clientX, e.clientY);
       setHoveredDeviceId(target?.type === "device" ? target.id : null);
-      setHoveredTray(target?.type === "tray");
     };
 
     const onPointerUp = (e: PointerEvent) => {
       const target = findDropTarget(e.clientX, e.clientY);
       if (target?.type === "device") {
         handleRoute(draggingSession.pid, target.id);
-      } else if (target?.type === "tray" && defaultPlaybackDevice) {
-        handleRoute(draggingSession.pid, defaultPlaybackDevice.id);
       }
       setDraggingSession(null);
       setDragPos(null);
       setHoveredDeviceId(null);
-      setHoveredTray(false);
     };
 
     window.addEventListener("pointermove", onPointerMove);
@@ -331,17 +341,14 @@ function App() {
           </>
         )}
 
-        <UnassignedAppsTray
-          sessions={activeTab === "apps" ? sessions : unassignedSessions}
-          devices={playbackDevices}
-          defaultDevice={defaultPlaybackDevice}
-          isHoveredDropTarget={hoveredTray}
-          onRoute={handleRoute}
-          onVolumeChange={handleVolumeChange}
-          onToggleMute={handleToggleMute}
-          onStartAppDrag={handleStartAppDrag}
-        />
       </main>
+
+      <BottomStatusBar
+        pollLatencyMs={pollLatencyMs}
+        activeStreamsCount={effectiveSessions.length}
+        devicesCount={activeFilteredDevices.length}
+        onResetAllLinks={handleResetAllLinks}
+      />
 
       {draggingSession && dragPos && (
         <div

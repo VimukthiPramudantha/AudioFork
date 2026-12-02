@@ -1,5 +1,6 @@
 import React from "react";
 import { AudioDevice } from "../types/audio";
+import logoImg from "../assets/logos/Logo.jpg";
 
 interface DeviceHeaderProps {
   devices: AudioDevice[];
@@ -22,31 +23,58 @@ export const DeviceHeader: React.FC<DeviceHeaderProps> = ({
 
   return (
     <header className="device-header">
-      <div className="header-info">
-        <h1>Audio Router</h1>
-        <div className="default-device-summary">
-          <p className="default-device">
-            Default Playback (Output): <strong>{defaultPlayback?.name || "None detected"}</strong>
-          </p>
-          <p className="default-device">
-            Default Microphone (Input): <strong>{defaultCapture?.name || "None detected"}</strong>
-          </p>
+      <div className="header-brand">
+        <img src={logoImg} alt="AudioFork" className="header-logo" />
+        <div className="header-brand-text">
+          <div className="header-title-row">
+            <h1>AudioFork</h1>
+            <span className="header-live-pill">
+              <span className="header-live-dot" aria-hidden="true" />
+              WASAPI Active
+            </span>
+          </div>
+          <span className="header-sub">
+            {playbackCount} Output • {captureCount} Input
+          </span>
         </div>
-        <span className="device-counts">
-          {playbackCount} Playback (Speakers/Headphones) • {captureCount} Recording (Microphones)
-        </span>
       </div>
+
+      <div className="header-defaults">
+        <div className="default-pill" title={defaultPlayback?.name || "None detected"}>
+          <span className="material-symbols-outlined default-pill-icon" aria-hidden="true">
+            {defaultPlayback?.name.toLowerCase().includes("headphone") ||
+            defaultPlayback?.name.toLowerCase().includes("headset")
+              ? "headphones"
+              : "speaker_2"}
+          </span>
+          <span className="default-pill-label">Output</span>
+          <strong className="default-pill-value">
+            {defaultPlayback?.name || "None detected"}
+          </strong>
+        </div>
+        <div className="default-pill" title={defaultCapture?.name || "None detected"}>
+          <span className="material-symbols-outlined default-pill-icon" aria-hidden="true">
+            mic
+          </span>
+          <span className="default-pill-label">Mic</span>
+          <strong className="default-pill-value">
+            {defaultCapture?.name || "None detected"}
+          </strong>
+        </div>
+      </div>
+
       <div className="header-actions">
-        <label className="toggle-label">
+        <label className="toggle-pill">
           <input
             type="checkbox"
             checked={showAllDevices}
             onChange={onToggleShowAll}
           />
-          Show Disconnected / Unplugged
+          <span>Show Disconnected</span>
         </label>
-        <button onClick={onRefresh} className="btn-refresh">
-          Refresh
+        <button onClick={onRefresh} className="btn-refresh-compact" title="Refresh devices & sessions">
+          <span aria-hidden="true">↻</span>
+          <span>Refresh</span>
         </button>
       </div>
     </header>

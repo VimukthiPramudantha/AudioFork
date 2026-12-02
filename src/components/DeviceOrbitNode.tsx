@@ -76,12 +76,10 @@ export const DeviceOrbitNode: React.FC<DeviceOrbitNodeProps> = ({
   };
 
   const getDeviceIcon = () => {
-    if (device.deviceType === "capture") return "🎙️";
+    if (device.deviceType === "capture") return "mic";
     const nameLower = device.name.toLowerCase();
-    if (nameLower.includes("headphone") || nameLower.includes("headset")) return "🎧";
-    if (nameLower.includes("speaker")) return "🔊";
-    if (nameLower.includes("hdmi") || nameLower.includes("digital")) return "🖥️";
-    return "🔈";
+    if (nameLower.includes("headphone") || nameLower.includes("headset")) return "headphones";
+    return "speaker_2";
   };
 
   return (
@@ -155,8 +153,8 @@ export const DeviceOrbitNode: React.FC<DeviceOrbitNodeProps> = ({
             />
           </svg>
 
-          <div className="device-core-icon" style={{ backgroundColor: `${accentColor}15` }}>
-            <span>{getDeviceIcon()}</span>
+          <div className="device-core-icon" style={{ backgroundColor: `${accentColor}15`, color: accentColor }}>
+            <span className="material-symbols-outlined">{getDeviceIcon()}</span>
           </div>
 
           <span className="device-core-name">{device.name}</span>

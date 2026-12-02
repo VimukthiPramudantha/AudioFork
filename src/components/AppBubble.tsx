@@ -77,15 +77,30 @@ export const AppBubble: React.FC<AppBubbleProps> = ({
         className={`app-bubble-circle ${session.state === "Active" ? "playing" : "idle"} ${
           session.isMuted ? "muted" : ""
         }`}
-        style={{ borderColor: accentColor }}
+        style={{ "--wave-color": accentColor } as React.CSSProperties}
         onClick={(e) => {
           e.stopPropagation();
           setShowPopup((prev) => !prev);
         }}
       >
-        <span className="app-bubble-initials" style={{ color: accentColor }}>
-          {initials}
-        </span>
+        {session.state === "Active" && !session.isMuted && (
+          <>
+            <span className="app-sound-wave wave-1" aria-hidden="true" />
+            <span className="app-sound-wave wave-2" aria-hidden="true" />
+          </>
+        )}
+        {session.icon ? (
+          <img
+            src={session.icon}
+            alt={session.appName}
+            className="app-bubble-icon"
+            draggable={false}
+          />
+        ) : (
+          <span className="app-bubble-initials" style={{ color: accentColor }}>
+            {initials}
+          </span>
+        )}
 
         {session.state === "Active" && !session.isMuted && (
           <span className="app-playing-bars" aria-hidden="true">
