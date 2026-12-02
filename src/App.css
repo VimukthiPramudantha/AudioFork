@@ -565,6 +565,7 @@ html, body {
 /* ── Dotted Snake Connection Lines ── */
 .connection-lines-svg {
   position: absolute;
+  opacity: 70%;
   inset: 0;
   pointer-events: none;
   z-index: 15;

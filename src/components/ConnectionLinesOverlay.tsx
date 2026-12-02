@@ -70,12 +70,27 @@ export const ConnectionLinesOverlay: React.FC<ConnectionLinesOverlayProps> = ({
     ro.observe(container);
 
     const mo = new MutationObserver(() => computeLines());
-    mo.observe(container, { childList: true, subtree: true, attributes: true });
+    mo.observe(container, { childList: true, subtree: true });
 
+    const onTransitionEnd = () => computeLines();
+    container.addEventListener("transitionend", onTransitionEnd);
     window.addEventListener("resize", computeLines);
+
+    let rafId = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      computeLines();
+      if (now - start < 360) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+
     return () => {
+      cancelAnimationFrame(rafId);
       ro.disconnect();
       mo.disconnect();
+      container.removeEventListener("transitionend", onTransitionEnd);
       window.removeEventListener("resize", computeLines);
     };
   }, [computeLines, containerRef]);
