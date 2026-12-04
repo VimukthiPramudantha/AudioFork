@@ -323,11 +323,6 @@ function App() {
             <div className="page-header-left">
               <div className="page-eyebrow">
                 <span className="eyebrow-label">Audio Routing Engine</span>
-                <span className="eyebrow-sep" />
-                <span className="eyebrow-status">
-                  <span className="live-dot" />
-                  WASAPI Active
-                </span>
               </div>
               <h1 className="page-title">All Devices &amp; Applications</h1>
               <p className="page-subtitle">

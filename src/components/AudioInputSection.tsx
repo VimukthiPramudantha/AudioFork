@@ -114,8 +114,6 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
               <div className="section-title">Audio Input &amp; Microphone Routing</div>
               {defaultInput && (
                 <span className="badge badge-green" style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                  <span className="live-dot" />
-                  Active Capture
                 </span>
               )}
             </div>

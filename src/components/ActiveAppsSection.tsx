@@ -63,7 +63,8 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
   const activeSessions = orderedSessions.filter((s) => s.state === "Active");
   const isStacked = orderedSessions.length > 1 && !isExpanded;
 
-  // FLIP animation when app order changes
+  const orderedPidsKey = orderedSessions.map((s) => s.pid).join(",");
+
   useLayoutEffect(() => {
     const listEl = listRef.current;
     if (!listEl || isStacked) {
@@ -71,17 +72,18 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
       return;
     }
 
+    const listTop = listEl.getBoundingClientRect().top;
     const cards = Array.from(listEl.querySelectorAll<HTMLElement>("[data-app-pid]"));
     const nextTops = new Map<number, number>();
 
     cards.forEach((el) => {
       const pid = Number(el.dataset.appPid);
-      const top = el.getBoundingClientRect().top;
-      nextTops.set(pid, top);
+      const relTop = el.getBoundingClientRect().top - listTop;
+      nextTops.set(pid, relTop);
 
       const prevTop = prevTopsRef.current.get(pid);
       if (prevTop !== undefined) {
-        const dy = prevTop - top;
+        const dy = prevTop - relTop;
         if (Math.abs(dy) > 1) {
           el.style.transition = "none";
           el.style.transform = `translateY(${dy}px)`;
@@ -94,7 +96,7 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
     });
 
     prevTopsRef.current = nextTops;
-  }, [orderedSessions, isStacked]);
+  }, [orderedPidsKey, isStacked]);
 
   const handlePointerDown = (e: React.PointerEvent, session: AppSession) => {
     if (e.button !== 0) return;

@@ -80,15 +80,11 @@ html, body {
 
 #root { width: 100%; height: 100%; }
 
-/* ── Scrollbar ─────────────────────────────── */
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--outline); border-radius: var(--radius-full); }
 ::-webkit-scrollbar-thumb:hover { background: var(--outline-dark); }
 
-/* ══════════════════════════════════════════════
-   APP SHELL
-══════════════════════════════════════════════ */
 .app-shell {
   display: flex;
   height: 100vh;
@@ -96,14 +92,11 @@ html, body {
   position: relative;
 }
 
-/* ══════════════════════════════════════════════
-   SIDEBAR
-══════════════════════════════════════════════ */
 .sidebar {
   width: var(--sidebar-w);
   height: 100vh;
-  background: var(--surface);
-  border-right: 1px solid var(--outline);
+  background: var(--bg);
+  /* border-right: 1px solid var(--outline); */
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -242,12 +235,15 @@ html, body {
 
 /* Sidebar footer */
 .sidebar-footer {
-  padding: 10px;
-  border-top: 1px solid var(--outline);
+  padding: 5px;
+  margin: 6px 6px 10px 6px;
+  border-radius: 20px;
+  /* border-top: 1px solid var(--outline); */
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  background-color: var(--bg);
 }
 .sidebar-footer-text {
   display: flex;
@@ -275,10 +271,10 @@ html, body {
 
 .topbar {
   height: var(--topbar-h);
-  background: rgba(255,255,255,0.85);
+  background: var(--bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--outline);
+  /* border-bottom: 1px solid var(--outline); */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1282,7 +1278,7 @@ input[type=range].green-thumb::-webkit-slider-thumb { border-color: var(--green)
 .status-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 20px;
-  background: var(--surface);
+  background: transparent;
   border: 1px solid rgba(193, 198, 215, 0.35);
   flex-shrink: 0;
   flex-wrap: wrap;

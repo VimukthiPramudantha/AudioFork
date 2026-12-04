@@ -98,10 +98,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="material-symbols-outlined">settings</span>
           <span className="sidebar-label">Settings</span>
         </button>
-        <div className="sidebar-footer-text">
-          <span className="sidebar-footer-label">Windows 10+ Ready</span>
-          <span className="sidebar-status-dot" />
-        </div>
       </div>
 
     </aside>
