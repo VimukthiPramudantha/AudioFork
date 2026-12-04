@@ -176,7 +176,7 @@ export const OutputEndpointsSection: React.FC<OutputEndpointsSectionProps> = ({
   onRefresh,
   hoveredDeviceId,
 }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(true);
   const renderDevices = devices.filter((d) => d.deviceType === "render");
   const isStacked = renderDevices.length > 1 && !isExpanded;
 

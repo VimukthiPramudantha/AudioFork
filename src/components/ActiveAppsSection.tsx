@@ -45,7 +45,7 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
   onStartDrag,
   draggingSession,
 }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(true);
   const prevTopsRef = useRef<Map<number, number>>(new Map());
   const listRef = useRef<HTMLDivElement | null>(null);
 
