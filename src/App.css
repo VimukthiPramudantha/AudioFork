@@ -95,7 +95,10 @@
   background: linear-gradient(to top, var(--red), transparent);
 }
 
-/* ── Reset ──────────────────────────────────── */
+:root[data-theme="dark"] .drag-hint {
+  display: none;
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
@@ -731,7 +734,7 @@ html, body {
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid rgba(193, 198, 215, 0.25);
-  border-left: 4px solid var(--primary);
+
   padding: 14px 16px;
   user-select: none;
   box-shadow: var(--shadow-xs);

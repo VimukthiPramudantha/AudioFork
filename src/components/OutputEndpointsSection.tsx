@@ -87,7 +87,21 @@ const EndpointCard: React.FC<{
             {isActive && <span className="online-dot" />}
             {device.isDefault && <span className="default-pill">DEFAULT</span>}
           </div>
-          <div className="endpoint-sub">{device.state} · {device.deviceType === "render" ? "Output" : "Input"}</div>
+          <div className="endpoint-sub-row">
+            <span className="endpoint-sub">{device.state} · {device.deviceType === "render" ? "Output" : "Input"}</span>
+            {device.batteryLevel !== undefined && device.batteryLevel !== null && (
+              <span
+                className="endpoint-sub"
+                style={{ display: "inline-flex", alignItems: "center", gap: 3, color: device.batteryLevel <= 20 ? "var(--red)" : "var(--green)", fontWeight: 600 }}
+                title={`Battery: ${Math.round(device.batteryLevel)}%`}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: 13 }}>
+                  {device.batteryLevel <= 20 ? "battery_1_bar" : device.batteryLevel <= 50 ? "battery_3_bar" : "battery_5_bar"}
+                </span>
+                {Math.round(device.batteryLevel)}%
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="endpoint-actions">

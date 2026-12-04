@@ -138,6 +138,7 @@ pub fn list_devices() -> Result<Vec<AudioDevice>, String> {
                 icon: None,
                 volume,
                 is_muted,
+                battery_level: None,
             });
         }
 
