@@ -8,6 +8,7 @@ interface SidebarProps {
   counts: { all: number; sounds: number; mic: number; apps: number };
   collapsed: boolean;
   onToggleCollapse: () => void;
+  onOpenSettings: () => void;
 }
 
 interface NavItem {
@@ -29,7 +30,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onTabChange,
   counts,
   collapsed,
-  onToggleCollapse,
+  onToggleCollapse: _onToggleCollapse,
+  onOpenSettings,
 }) => {
   const badgeMap: Record<NavTab, number> = {
     all:    counts.all,
@@ -91,7 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Footer */}
       <div className="sidebar-footer">
-        <button className="nav-item" title={collapsed ? "Settings" : undefined}>
+        <button className="nav-item" onClick={onOpenSettings} title={collapsed ? "Settings" : undefined}>
           <span className="material-symbols-outlined">settings</span>
           <span className="sidebar-label">Settings</span>
         </button>
