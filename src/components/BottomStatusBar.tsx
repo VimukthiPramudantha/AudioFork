@@ -16,39 +16,44 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <footer className="bottom-status-bar" aria-label="Audio Engine Status">
-      <div className="status-bar-left">
-        <span className="status-dot-live" aria-hidden="true" />
+    <div className="status-bar" style={{ position: "relative" }}>
+      <div className="status-left">
+        <span className="live-dot" />
         <span className="status-item">
           Audio Sync: <strong>{pollLatencyMs}ms</strong>
         </span>
-        <span className="status-sep">•</span>
+        <span className="status-sep" />
         <span className="status-item">
           Active Streams: <strong>{activeStreamsCount}</strong>
         </span>
-        <span className="status-sep">•</span>
+        <span className="status-sep" />
         <span className="status-item">
           Devices: <strong>{devicesCount}</strong>
         </span>
+        <span className="status-sep" />
+        <span className="status-item">Virtual Bus Engine: <strong>Running</strong></span>
       </div>
-      <div className="status-bar-right">
-        <div className="status-reset-wrapper">
+
+      <div className="status-right">
+        <button className="status-action-btn">
+          <span className="material-symbols-outlined">file_download</span>
+          Export Profile
+        </button>
+
+        <span className="status-sep" />
+
+        <div style={{ position: "relative" }}>
           {confirming && (
-            <div className="status-confirm-popover" role="dialog" aria-label="Confirm reset">
-              <span className="status-confirm-text">Reset all links to default?</span>
+            <div className="confirm-popover">
+              <span>Reset all app links to default?</span>
               <button
-                type="button"
-                className="status-confirm-yes"
-                onClick={() => {
-                  setConfirming(false);
-                  onResetAllLinks();
-                }}
+                className="confirm-btn yes"
+                onClick={() => { setConfirming(false); onResetAllLinks(); }}
               >
-                Yes
+                Yes, Reset
               </button>
               <button
-                type="button"
-                className="status-confirm-cancel"
+                className="confirm-btn cancel"
                 onClick={() => setConfirming(false)}
               >
                 Cancel
@@ -56,19 +61,15 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
             </div>
           )}
           <button
-            type="button"
-            className="status-reset-btn"
-            onClick={() => setConfirming((prev) => !prev)}
+            className="status-action-btn"
+            onClick={() => setConfirming((p) => !p)}
             title="Route all apps back to the default playback device"
           >
+            <span className="material-symbols-outlined">restart_alt</span>
             Reset All Matrix Links
           </button>
         </div>
-        <span className="status-sep">•</span>
-        <span className="status-hint">
-          Drag &amp; drop any app bubble onto a device orbit to route
-        </span>
       </div>
-    </footer>
+    </div>
   );
 };
