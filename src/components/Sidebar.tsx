@@ -41,11 +41,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside className={`sidebar${collapsed ? " collapsed" : ""}`}>
 
-      {/* Traffic Lights */}
       <div className="sidebar-traffic">
-        <span className="traffic-dot traffic-red"   onClick={onToggleCollapse} title="Collapse sidebar" />
-        <span className="traffic-dot traffic-yellow" title="Minimize" />
-        <span className="traffic-dot traffic-green"  title="Maximize" />
+        
       </div>
 
       {/* Brand */}

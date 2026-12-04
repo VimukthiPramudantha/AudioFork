@@ -12,7 +12,7 @@
   --font-display: 'Plus Jakarta Sans', var(--font-sans);
 
   /* Surface */
-  --bg:               #f2f1f6;
+  --bg:               #f4f3f8;
   --surface:          #ffffff;
   --surface-low:      #f4f3f8;
   --surface-mid:      #eeedf3;
@@ -106,13 +106,22 @@ html, body {
   position: relative;
 }
 .sidebar.collapsed { width: 60px; }
+.sidebar::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 2px;
+  height: 50%;
+  background: linear-gradient(to top, var(--green), transparent);
+  pointer-events: none;
+}
 .sidebar.collapsed .sidebar-label,
 .sidebar.collapsed .sidebar-brand-text,
 .sidebar.collapsed .sidebar-section-title,
 .sidebar.collapsed .nav-badge,
 .sidebar.collapsed .sidebar-footer-text { display: none; }
 
-/* Traffic Lights */
 .sidebar-traffic {
   height: 40px;
   display: flex;
@@ -121,20 +130,7 @@ html, body {
   padding: 0 16px;
   flex-shrink: 0;
 }
-.traffic-dot {
-  width: 12px; height: 12px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
-  cursor: pointer;
-  transition: filter var(--transition);
-  flex-shrink: 0;
-}
-.traffic-dot:hover { filter: brightness(0.88); }
-.traffic-red    { background: #FF5F56; }
-.traffic-yellow { background: #FFBD2E; }
-.traffic-green  { background: #27C93F; }
 
-/* Brand */
 .sidebar-brand {
   display: flex;
   align-items: center;
@@ -391,12 +387,16 @@ html, body {
 
 .main-scroll {
   flex: 1;
+  border-radius: 20px;
   min-height: 0;
   overflow-y: auto;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  background:
+    radial-gradient(ellipse 100% 95% at 12% 0%, rgba(16, 185, 129, 0.14) 0%, rgba(0, 88, 188, 0.08) 45%, transparent 75%),
+    linear-gradient(180deg, rgba(226, 245, 238, 0.7) 0%, var(--bg) 62%);
 }
 .main-scroll > * {
   flex-shrink: 0;
