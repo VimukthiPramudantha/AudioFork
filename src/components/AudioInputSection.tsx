@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { AudioDevice, AppSession } from "../types/audio";
 
 interface AudioInputSectionProps {
@@ -41,6 +41,64 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
 
   const defVol = defaultInput?.volume ?? 0.75;
   const defPct = Math.round(defVol * 100);
+
+  const [livePeak, setLivePeak] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!defaultInput || defaultInput.isMuted) {
+      setLivePeak(null);
+      return;
+    }
+
+    let cancelled = false;
+    let rafId = 0;
+    let stream: MediaStream | null = null;
+    let ctx: AudioContext | null = null;
+
+    const startMeter = async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) return;
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        ctx = new AudioContext();
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+
+        const data = new Float32Array(analyser.fftSize);
+        const tick = () => {
+          if (cancelled) return;
+          analyser.getFloatTimeDomainData(data);
+          let peak = 0;
+          for (let i = 0; i < data.length; i++) {
+            const abs = Math.abs(data[i]);
+            if (abs > peak) peak = abs;
+          }
+          setLivePeak(Math.min(1, peak));
+          rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+      } catch {
+        // Permission denied or unavailable; fall back to device volume
+      }
+    };
+
+    startMeter();
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      if (ctx) ctx.close().catch(() => {});
+    };
+  }, [defaultInput?.id, defaultInput?.isMuted]);
+
+  const meterLevel = defaultInput?.isMuted ? 0 : (livePeak !== null ? livePeak : defVol);
+  const meterPct = Math.round(meterLevel * 100);
 
   return (
     <section className="section-card">
@@ -99,7 +157,7 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
               Default Input — {defaultInput.name}
             </span>
             <span className="default-input-peak">
-              {dbfsLabel(defVol, defaultInput.isMuted)}
+              {dbfsLabel(meterLevel, defaultInput.isMuted)}
             </span>
           </div>
 
@@ -132,15 +190,15 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
                   Live Input Signal Peak
                   <span className="live-dot" />
                 </span>
-                <span className="vu-peak-val">{dbfsLabel(defVol, defaultInput.isMuted)}</span>
+                <span className="vu-peak-val">{dbfsLabel(meterLevel, defaultInput.isMuted)}</span>
               </div>
 
               <div className="vu-bar-wrap">
                 {/* green zone */}
-                <div className="vu-green" style={{ width: `${Math.min(defPct * 0.9, 65)}%` }} />
+                <div className="vu-green" style={{ width: `${Math.min(meterPct * 0.9, 65)}%` }} />
                 {/* amber peak */}
-                {defPct > 70 && (
-                  <div className="vu-amber" style={{ width: `${Math.min((defPct - 70) * 0.5, 15)}%` }} />
+                {meterPct > 70 && (
+                  <div className="vu-amber" style={{ width: `${Math.min((meterPct - 70) * 0.5, 15)}%` }} />
                 )}
                 <div className="vu-empty" />
               </div>

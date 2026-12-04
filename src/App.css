@@ -1088,8 +1088,8 @@ input[type=range].green-thumb::-webkit-slider-thumb { border-color: var(--green)
   display: flex;
   box-shadow: inset 0 1px 2px rgba(0,0,0,0.08);
 }
-.vu-green  { background: var(--green); border-radius: var(--radius-full) 0 0 var(--radius-full); }
-.vu-amber  { background: var(--amber); }
+.vu-green  { background: var(--green); border-radius: var(--radius-full) 0 0 var(--radius-full); transition: width 60ms linear; }
+.vu-amber  { background: var(--amber); transition: width 60ms linear; }
 .vu-empty  { flex: 1; }
 .vu-scale {
   display: flex; justify-content: space-between;
