@@ -11,6 +11,7 @@ pub struct AudioDevice {
     pub icon: Option<String>,
     pub volume: Option<f32>,
     pub is_muted: Option<bool>,
+    pub battery_level: Option<u8>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

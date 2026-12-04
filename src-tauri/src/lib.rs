@@ -3,11 +3,60 @@ pub mod commands;
 pub mod models;
 
 use commands::*;
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    AppHandle, Manager, RunEvent, WebviewWindowBuilder,
+};
+
+fn show_or_create_main_window(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.show();
+        let _ = win.set_focus();
+    } else if let Some(win_cfg) = app.config().app.windows.first() {
+        if let Ok(builder) = WebviewWindowBuilder::from_config(app, win_cfg) {
+            if let Ok(win) = builder.disable_drag_drop_handler().build() {
+                let _ = win.set_focus();
+            }
+        }
+    }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let show_item = MenuItem::with_id(app, "show", "Show AudioFork", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
+
+            let mut tray_builder = TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("AudioFork")
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => show_or_create_main_window(app),
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_or_create_main_window(tray.app_handle());
+                    }
+                });
+
+            if let Some(icon) = app.default_window_icon() {
+                tray_builder = tray_builder.icon(icon.clone());
+            }
+
+            tray_builder.build(app)?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             get_audio_devices,
             set_default_audio_device,
@@ -18,6 +67,16 @@ pub fn run() {
             set_app_volume,
             set_app_mute
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    app.run(|_app_handle, event| {
+        if let RunEvent::ExitRequested { api, code, .. } = event {
+            // Keep backend + tray running when the main window is closed (code is None),
+            // but allow explicit app.exit(0) from the Quit tray menu item.
+            if code.is_none() {
+                api.prevent_exit();
+            }
+        }
+    });
 }

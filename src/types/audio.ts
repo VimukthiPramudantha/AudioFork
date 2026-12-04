@@ -10,6 +10,7 @@ export interface AudioDevice {
   icon?: string;
   volume?: number; // 0.0 to 1.0 (device master volume)
   isMuted?: boolean;
+  batteryLevel?: number; // 0 to 100, if device runs on battery
 }
 
 export interface AppSession {

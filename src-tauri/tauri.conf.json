@@ -13,8 +13,9 @@
     "windows": [
       {
         "title": "audiofork",
-        "width": 1200,
-        "height": 600
+        "width": 1400,
+        "height": 800,
+        "dragDropEnabled": false
       }
     ],
     "security": {
