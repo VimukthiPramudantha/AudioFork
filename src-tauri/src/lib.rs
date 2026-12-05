@@ -65,7 +65,8 @@ pub fn run() {
             get_app_sessions,
             route_app_to_device,
             set_app_volume,
-            set_app_mute
+            set_app_mute,
+            set_window_theme
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

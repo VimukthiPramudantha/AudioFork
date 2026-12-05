@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { AudioDevice, AppSession } from "./types/audio";
 import {
@@ -57,6 +58,7 @@ function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", darkMode ? "dark" : "light");
     localStorage.setItem("audiofork-theme", darkMode ? "dark" : "light");
+    invoke("set_window_theme", { dark: darkMode }).catch(() => {});
   }, [darkMode]);
 
   /* ── Toast ───────────────────────────────── */

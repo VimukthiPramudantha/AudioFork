@@ -56,3 +56,15 @@ pub async fn set_app_mute(pid: u32, mute: bool) -> Result<(), String> {
         .await
         .map_err(|e| format!("Task join error: {}", e))?
 }
+
+#[tauri::command]
+pub fn set_window_theme(window: tauri::WebviewWindow, dark: bool) -> Result<(), String> {
+    let theme = if dark {
+        Some(tauri::Theme::Dark)
+    } else {
+        Some(tauri::Theme::Light)
+    };
+    window
+        .set_theme(theme)
+        .map_err(|e| format!("Failed to set window theme: {}", e))
+}
