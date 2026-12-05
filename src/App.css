@@ -87,8 +87,8 @@
 
 :root[data-theme="dark"] .main-scroll {
   background:
-    radial-gradient(ellipse 70% 45% at 22% 0%, rgba(239, 68, 68, 0.18) 0%, rgba(186, 26, 26, 0.08) 45%, transparent 75%),
-    linear-gradient(180deg, rgba(60, 20, 24, 0.55) 0%, var(--bg) 52%);
+    radial-gradient(ellipse 120% 110% at 18% 0%, rgba(239, 68, 68, 0.24) 0%, rgba(186, 26, 26, 0.1) 55%, transparent 85%),
+    linear-gradient(180deg, rgba(60, 20, 24, 0.65) 0%, var(--bg) 78%);
 }
 
 :root[data-theme="dark"] .sidebar::after {
@@ -97,6 +97,32 @@
 
 :root[data-theme="dark"] .drag-hint {
   display: none;
+}
+
+:root[data-theme="dark"] .section-card {
+  background: rgba(34, 36, 44, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.app-card,
+.endpoint-card,
+.default-input-panel,
+.input-device-card,
+.mic-app-card.armed {
+  background: rgba(236, 236, 236, 0.411);
+  /* backdrop-filter: blur(10px); */
+  /* -webkit-backdrop-filter: blur(10px); */
+}
+
+:root[data-theme="dark"] .app-card,
+:root[data-theme="dark"] .endpoint-card,
+:root[data-theme="dark"] .default-input-panel,
+:root[data-theme="dark"] .input-device-card,
+:root[data-theme="dark"] .mic-app-card.armed {
+  background: rgba(33, 34, 42, 0.26);
+  /* backdrop-filter: blur(10px); */
+  -webkit-backdrop-filter: blur(10px);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -140,16 +166,16 @@ html, body {
   position: relative;
 }
 .sidebar.collapsed { width: 60px; }
-.sidebar::after {
+/* .sidebar::after {
   content: "";
   position: absolute;
   right: 0;
   bottom: 0;
   width: 2px;
-  height: 50%;
-  background: linear-gradient(to top, var(--green), transparent);
+  height: 40%;
+  background: linear-gradient(to top, rgba(0, 128, 0, 0.507), transparent);
   pointer-events: none;
-}
+} */
 .sidebar.collapsed .sidebar-label,
 .sidebar.collapsed .sidebar-brand-text,
 .sidebar.collapsed .sidebar-section-title,
@@ -420,6 +446,8 @@ html, body {
 .topbar-avatar .material-symbols-outlined { font-size: 17px; font-variation-settings: 'FILL' 1; }
 
 .main-scroll {
+  margin-bottom: 10px;
+  margin-right: 10px;
   flex: 1;
   border-radius: 20px;
   min-height: 0;
@@ -429,8 +457,8 @@ html, body {
   flex-direction: column;
   gap: 20px;
   background:
-    radial-gradient(ellipse 100% 95% at 12% 0%, rgba(16, 185, 129, 0.14) 0%, rgba(0, 88, 188, 0.08) 45%, transparent 75%),
-    linear-gradient(180deg, rgba(226, 245, 238, 0.7) 0%, var(--bg) 62%);
+    radial-gradient(ellipse 160% 140% at 30% 0%, rgba(16, 185, 129, 0.22) 0%, rgba(0, 88, 188, 0.08) 65%, transparent 95%),
+    linear-gradient(180deg, rgba(214, 245, 232, 0.85) 0%, var(--bg) 78%);
 }
 .main-scroll > * {
   flex-shrink: 0;
@@ -514,10 +542,12 @@ html, body {
    SECTION CARD (shared)
 ══════════════════════════════════════════════ */
 .section-card {
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(193, 198, 215, 0.3);
-  box-shadow: var(--shadow-xs);
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   overflow: hidden;
 }
 .section-body { padding: 20px; }
@@ -732,7 +762,7 @@ html, body {
 /* ── App Card ── */
 .app-card {
   border-radius: var(--radius-md);
-  background: var(--surface);
+  /* background: var(--surface); */
   border: 1px solid rgba(193, 198, 215, 0.25);
 
   padding: 14px 16px;
@@ -923,7 +953,7 @@ input[type=range].green-thumb::-webkit-slider-thumb { border-color: var(--green)
 
 .endpoint-card {
   border-radius: var(--radius-md);
-  background: var(--surface-low);
+  /* background: var(--surface-low); */
   border: 1px solid rgba(193, 198, 215, 0.3);
   overflow: hidden;
   transition: box-shadow var(--transition);
@@ -1063,7 +1093,7 @@ input[type=range].green-thumb::-webkit-slider-thumb { border-color: var(--green)
 .default-input-panel {
   margin: 12px 20px 0;
   padding: 14px;
-  background: var(--surface-low);
+  /* background: var(--surface-low); */
   border: 1px solid rgba(193, 198, 215, 0.3);
   border-radius: var(--radius-md);
 }
@@ -1160,7 +1190,7 @@ input[type=range].green-thumb::-webkit-slider-thumb { border-color: var(--green)
 
 .input-device-card {
   border-radius: var(--radius-md);
-  background: var(--surface-low);
+  /* background: var(--surface-low); */
   border: 1px solid rgba(193, 198, 215, 0.3);
   padding: 12px;
   display: flex; flex-direction: column; gap: 10px;
@@ -1245,7 +1275,7 @@ input[type=range].green-thumb::-webkit-slider-thumb { border-color: var(--green)
 
 .mic-app-card {
   border-radius: var(--radius-md);
-  background: var(--surface-low);
+  /* background: var(--surface-low); */
   border: 1px solid rgba(193, 198, 215, 0.3);
   padding: 12px;
   display: flex; flex-direction: column; gap: 10px;
