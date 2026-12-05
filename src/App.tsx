@@ -40,6 +40,8 @@ function App() {
   const [searchQuery,      setSearchQuery]      = useState("");
   const [viewMode,         setViewMode]         = useState<"matrix" | "graph">("matrix");
   const [showSettings,     setShowSettings]     = useState(false);
+  const [showEqualizer,    setShowEqualizer]    = useState(false);
+  const [eqBands,          setEqBands]          = useState<number[]>([0, 0, 0, 0, 0]);
   const [darkMode,         setDarkMode]         = useState(() => {
     return localStorage.getItem("audiofork-theme") === "dark";
   });
@@ -189,6 +191,21 @@ function App() {
     }
   };
 
+  const handleMuteAll = async (mute: boolean) => {
+    try {
+      await Promise.all(effectiveSessions.map((s) => setAppMute(s.pid, mute)));
+      setSessions((prev) =>
+        prev.map((s) =>
+          effectiveSessions.some((es) => es.pid === s.pid) ? { ...s, isMuted: mute } : s
+        )
+      );
+      showToast(mute ? "All apps muted" : "All apps unmuted");
+    } catch (err) {
+      console.error("Failed to mute/unmute all apps:", err);
+      showToast("Failed to update mute state", false);
+    }
+  };
+
   /* ── Derived data ────────────────────────── */
   const q = searchQuery.trim().toLowerCase();
 
@@ -207,6 +224,11 @@ function App() {
     () =>
       sessions
         .filter((s) => s.pid !== 0)
+        .filter(
+          (s) =>
+            !s.appName.toLowerCase().includes("audiofork") &&
+            !s.processName.toLowerCase().includes("audiofork")
+        )
         .filter(
           (s) =>
             !q ||
@@ -333,12 +355,12 @@ function App() {
       {/* Main area */}
       <div className="main-area">
 
-        {/* Top bar */}
         <TopBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onRefresh={refreshAudioData}
           onToggleSidebar={() => setSidebarCollapsed((p) => !p)}
+          onOpenEqualizer={() => setShowEqualizer(true)}
           showAllDevices={showAllDevices}
           onToggleShowAll={() => setShowAllDevices((p) => !p)}
         />
@@ -397,6 +419,7 @@ function App() {
                     playbackDevices={renderDevices}
                     onVolumeChange={handleVolumeChange}
                     onToggleMute={handleToggleMute}
+                    onMuteAll={handleMuteAll}
                     onStartDrag={handleStartAppDrag}
                     draggingSession={draggingSession}
                   />
@@ -463,6 +486,56 @@ function App() {
             )}
           </div>
           <span className="drag-ghost-label">{draggingSession.appName}</span>
+        </div>
+      )}
+
+      {/* Equalizer Modal */}
+      {showEqualizer && (
+        <div className="settings-backdrop" onClick={() => setShowEqualizer(false)}>
+          <div className="settings-modal" style={{ width: 420 }} onClick={(e) => e.stopPropagation()}>
+            <div className="settings-modal-header">
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span className="material-symbols-outlined" style={{ color: "var(--primary)", fontSize: 20 }}>equalizer</span>
+                <span className="settings-modal-title">5-Band Equalizer</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <button
+                  className="btn-set-default"
+                  onClick={() => setEqBands([0, 0, 0, 0, 0])}
+                >
+                  Reset
+                </button>
+                <button className="icon-btn" onClick={() => setShowEqualizer(false)} title="Close">
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {["60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz"].map((label, idx) => (
+                <div key={label} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ width: 52, fontSize: 11, fontWeight: 600, color: "var(--text-secondary)" }}>
+                    {label}
+                  </span>
+                  <input
+                    type="range"
+                    min={-12}
+                    max={12}
+                    step={1}
+                    value={eqBands[idx]}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setEqBands((prev) => prev.map((b, i) => (i === idx ? val : b)));
+                    }}
+                    style={{ flex: 1 }}
+                  />
+                  <span style={{ width: 44, textAlign: "right", fontSize: 11, fontFamily: "monospace", color: "var(--text)" }}>
+                    {eqBands[idx] > 0 ? `+${eqBands[idx]}` : eqBands[idx]} dB
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
