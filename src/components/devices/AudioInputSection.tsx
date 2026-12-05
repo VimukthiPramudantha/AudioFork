@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AudioDevice, AppSession } from "../types/audio";
+import { AudioDevice, AppSession } from "../../types/audio";
 
 interface AudioInputSectionProps {
   captureDevices: AudioDevice[];
@@ -43,7 +43,6 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
   const defPct = Math.round(defVol * 100);
 
   const [livePeak, setLivePeak] = useState<number | null>(null);
-  const [micMode, setMicMode] = useState<"isolation" | "standard" | "wide">("isolation");
 
   useEffect(() => {
     if (!defaultInput || defaultInput.isMuted) {
@@ -59,13 +58,7 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
     const startMeter = async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) return;
-        const audioConstraints: MediaTrackConstraints =
-          micMode === "isolation"
-            ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-            : micMode === "wide"
-            ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-            : {};
-        stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         if (cancelled) {
           stream.getTracks().forEach((t) => t.stop());
           return;
@@ -102,7 +95,7 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
       if (stream) stream.getTracks().forEach((t) => t.stop());
       if (ctx) ctx.close().catch(() => {});
     };
-  }, [defaultInput?.id, defaultInput?.isMuted, micMode]);
+  }, [defaultInput?.id, defaultInput?.isMuted]);
 
   const meterLevel = defaultInput?.isMuted ? 0 : (livePeak !== null ? livePeak : defVol);
   const meterPct = Math.round(meterLevel * 100);
@@ -130,28 +123,8 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
           </div>
         </div>
 
-        {/* Mode toggle + mute */}
+        {/* Mute input */}
         <div className="section-header-right">
-          <div className="topbar-segment">
-            <button
-              className={micMode === "isolation" ? "active" : ""}
-              onClick={() => setMicMode("isolation")}
-            >
-              Voice Isolation
-            </button>
-            <button
-              className={micMode === "standard" ? "active" : ""}
-              onClick={() => setMicMode("standard")}
-            >
-              Standard
-            </button>
-            <button
-              className={micMode === "wide" ? "active" : ""}
-              onClick={() => setMicMode("wide")}
-            >
-              Wide Spectrum
-            </button>
-          </div>
           {defaultInput && (
             <button
               className={`mute-btn${defaultInput.isMuted ? " is-muted" : ""}`}

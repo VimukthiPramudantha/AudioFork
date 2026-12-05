@@ -1,5 +1,5 @@
 import React from "react";
-import { AudioDevice } from "../types/audio";
+import { AudioDevice } from "../../types/audio";
 
 interface DeviceListProps {
   devices: AudioDevice[];

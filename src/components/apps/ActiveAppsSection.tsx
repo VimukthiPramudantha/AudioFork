@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useLayoutEffect } from "react";
-import { AppSession, AudioDevice } from "../types/audio";
+import { AppSession, AudioDevice } from "../../types/audio";
 
 interface ActiveAppsSectionProps {
   sessions: AppSession[];

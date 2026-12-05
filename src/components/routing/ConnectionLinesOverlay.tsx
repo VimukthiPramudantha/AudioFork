@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { AppSession } from "../types/audio";
+import { AppSession } from "../../types/audio";
 
 interface ConnectionLinesOverlayProps {
   containerRef: React.RefObject<HTMLDivElement | null>;

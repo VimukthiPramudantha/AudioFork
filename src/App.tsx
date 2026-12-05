@@ -13,14 +13,14 @@ import {
 } from "./services/audioApi";
 
 // New layout components
-import { Sidebar }                from "./components/Sidebar";
-import { TopBar }                 from "./components/TopBar";
-import { ActiveAppsSection }      from "./components/ActiveAppsSection";
-import { OutputEndpointsSection } from "./components/OutputEndpointsSection";
-import { AudioInputSection }      from "./components/AudioInputSection";
-import { BottomStatusBar }        from "./components/BottomStatusBar";
-import { ConnectionLinesOverlay } from "./components/ConnectionLinesOverlay";
-import { NodeGraphView }          from "./components/NodeGraphView";
+import { Sidebar }                from "./components/layout/Sidebar";
+import { TopBar }                 from "./components/layout/TopBar";
+import { BottomStatusBar }        from "./components/layout/BottomStatusBar";
+import { ActiveAppsSection }      from "./components/apps/ActiveAppsSection";
+import { OutputEndpointsSection } from "./components/devices/OutputEndpointsSection";
+import { AudioInputSection }      from "./components/devices/AudioInputSection";
+import { ConnectionLinesOverlay } from "./components/routing/ConnectionLinesOverlay";
+import { NodeGraphView }          from "./components/routing/NodeGraphView";
 
 export type NavTab = "all" | "sounds" | "mic" | "apps";
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { AppSession, AudioDevice } from "../types/audio";
+import { AppSession, AudioDevice } from "../../types/audio";
 
 interface AppSessionRowProps {
   session: AppSession;

@@ -1,6 +1,6 @@
 import React from "react";
-import { AudioDevice } from "../types/audio";
-import logoImg from "../assets/logos/Logo.jpg";
+import { AudioDevice } from "../../types/audio";
+import logoImg from "../../assets/logos/Logo.jpg";
 
 interface DeviceHeaderProps {
   devices: AudioDevice[];

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { AppSession, AudioDevice } from "../types/audio";
-import { AppBubble } from "./AppBubble";
+import { AppSession, AudioDevice } from "../../types/audio";
+import { AppBubble } from "../apps/AppBubble";
 
 interface UnassignedAppsTrayProps {
   sessions: AppSession[];

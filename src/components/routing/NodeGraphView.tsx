@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { AudioDevice, AppSession } from "../types/audio";
+import { AudioDevice, AppSession } from "../../types/audio";
 import { ConnectionLinesOverlay } from "./ConnectionLinesOverlay";
 
 interface NodeGraphViewProps {

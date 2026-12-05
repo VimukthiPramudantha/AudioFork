@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { AppSession, AudioDevice } from "../types/audio";
+import { AppSession, AudioDevice } from "../../types/audio";
 
 interface AppBubbleProps {
   session: AppSession;

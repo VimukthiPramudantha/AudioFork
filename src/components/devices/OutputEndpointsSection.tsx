@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { AudioDevice, AppSession } from "../types/audio";
+import { AudioDevice, AppSession } from "../../types/audio";
 
 interface OutputEndpointsSectionProps {
   devices: AudioDevice[];                // only render = render devices
