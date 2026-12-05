@@ -5,6 +5,8 @@ export type NavTab = "all" | "sounds" | "mic" | "apps";
 interface SidebarProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
+  viewMode: "matrix" | "graph";
+  onViewModeChange: (mode: "matrix" | "graph") => void;
   counts: { all: number; sounds: number; mic: number; apps: number };
   collapsed: boolean;
   onToggleCollapse: () => void;
@@ -19,15 +21,17 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "all",    label: "All Devices",  icon: "grid_view" },
+  { id: "all",    label: "All Devices",  icon: "auto_awesome_mosaic" },
   { id: "sounds", label: "Sounds",       icon: "volume_up" },
-  { id: "mic",    label: "Microphone",   icon: "mic" },
-  { id: "apps",   label: "App Sessions", icon: "apps" },
+  { id: "mic",    label: "Microphone",   icon: "mic_double" },
+  { id: "apps",   label: "App Sessions", icon: "view_apps" },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   onTabChange,
+  viewMode,
+  onViewModeChange,
   counts,
   collapsed,
   onToggleCollapse: _onToggleCollapse,
@@ -54,13 +58,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
         <div className="sidebar-brand-text">
           <div className="sidebar-brand-name">AudioFork</div>
-          <div className="sidebar-brand-sub">WASAPI Engine</div>
+          {/* <div className="sidebar-brand-sub">WASAPI Engine</div> */}
         </div>
       </div>
 
       {/* Nav */}
       <nav className="sidebar-nav">
-        <span className="sidebar-section-title">Routing</span>
+        <span className="sidebar-section-title">Menu</span>
 
         {NAV_ITEMS.map((item) => (
           <button
@@ -78,16 +82,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ))}
 
         <div className="sidebar-divider" />
-        <span className="sidebar-section-title">Monitor</span>
+        <span className="sidebar-section-title">View</span>
 
-        <button className="nav-item" title={collapsed ? "Level Meter" : undefined}>
-          <span className="material-symbols-outlined">equalizer</span>
-          <span className="sidebar-label">Level Meter</span>
+        <button
+          className={`nav-item${viewMode === "matrix" ? " active" : ""}`}
+          onClick={() => onViewModeChange("matrix")}
+          title={collapsed ? "Matrix" : undefined}
+        >
+          <span className="material-symbols-outlined">splitscreen</span>
+          <span className="sidebar-label">Matrix</span>
         </button>
 
-        <button className="nav-item" title={collapsed ? "Virtual Buses" : undefined}>
+        <button
+          className={`nav-item${viewMode === "graph" ? " active" : ""}`}
+          onClick={() => onViewModeChange("graph")}
+          title={collapsed ? "Node Graph" : undefined}
+        >
           <span className="material-symbols-outlined">account_tree</span>
-          <span className="sidebar-label">Virtual Buses</span>
+          <span className="sidebar-label">Node Graph</span>
         </button>
       </nav>
 

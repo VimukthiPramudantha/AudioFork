@@ -87,7 +87,12 @@
 
 :root[data-theme="dark"] .main-scroll {
   background:
-    radial-gradient(ellipse 150% 130% at 30% 0%, rgba(68, 79, 239, 0.24) 0%, rgba(26, 63, 186, 0.1) 55%, transparent 90%),
+    radial-gradient(
+      ellipse 150% 130% at 30% 0%,
+      rgba(68, 79, 239, 0.24) 0%,
+      rgba(26, 63, 186, 0.1) 55%,
+      transparent 90%
+    ),
     linear-gradient(180deg, rgba(60, 20, 24, 0.65) 0%, var(--bg) 78%);
 }
 
@@ -217,7 +222,7 @@ body {
 }
 
 .sidebar-traffic {
-  height: 40px;
+  height: 15px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -233,8 +238,8 @@ body {
   flex-shrink: 0;
 }
 .sidebar-brand-icon {
-  width: 28px;
-  height: 28px;
+  width: 40px !important;
+  height: 40px !important;
   border-radius: var(--radius-sm);
   background: var(--primary);
   color: var(--on-primary);
@@ -245,7 +250,7 @@ body {
   box-shadow: var(--shadow-xs);
 }
 .sidebar-brand-icon .material-symbols-outlined {
-  font-size: 15px;
+  font-size: 23px;
   font-variation-settings: "FILL" 1;
 }
 .sidebar-brand-text {
@@ -253,8 +258,8 @@ body {
 }
 .sidebar-brand-name {
   font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 800;
   color: var(--text);
   line-height: 1;
   white-space: nowrap;
@@ -273,7 +278,7 @@ body {
   padding: 0 10px 8px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 .sidebar-section-title {
   font-size: 9px;
@@ -292,16 +297,14 @@ body {
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: 9px;
+  padding: 13px 10px;
   border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
-  transition:
-    background var(--transition),
-    color var(--transition);
+  transition: background var(--transition), color var(--transition);
   text-decoration: none;
   border: none;
   background: none;
@@ -321,7 +324,7 @@ body {
   font-weight: 600;
 }
 .nav-item .material-symbols-outlined {
-  font-size: 18px;
+  font-size: 20px;
   flex-shrink: 0;
   transition: font-variation-settings var(--transition);
 }
@@ -332,11 +335,11 @@ body {
   flex: 1;
 }
 .nav-badge {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   background: var(--surface-high);
   color: var(--text-secondary);
-  padding: 1px 6px;
+  padding: 2px 6px;
   border-radius: var(--radius-full);
   flex-shrink: 0;
 }
@@ -683,4 +686,3 @@ body {
 .view-toggle button.active .material-symbols-outlined {
   color: var(--primary);
 }
-

@@ -306,6 +306,8 @@ function App() {
       <Sidebar
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
         counts={counts}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((p) => !p)}
