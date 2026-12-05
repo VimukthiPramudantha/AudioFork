@@ -5,6 +5,7 @@ interface TopBarProps {
   onSearchChange: (q: string) => void;
   onRefresh: () => void;
   onToggleSidebar: () => void;
+  onOpenEqualizer: () => void;
   showAllDevices: boolean;
   onToggleShowAll: () => void;
 }
@@ -14,6 +15,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSearchChange,
   onRefresh,
   onToggleSidebar,
+  onOpenEqualizer,
   showAllDevices,
   onToggleShowAll,
 }) => {
@@ -67,21 +69,14 @@ export const TopBar: React.FC<TopBarProps> = ({
           <span className="material-symbols-outlined">sync</span>
         </button>
 
-        {/* Tune */}
-        <button className="topbar-icon-btn" title="Audio settings">
+        {/* Equalizer */}
+        <button
+          className="topbar-icon-btn"
+          onClick={onOpenEqualizer}
+          title="Equalizer"
+        >
           <span className="material-symbols-outlined">tune</span>
         </button>
-
-        {/* Notifications */}
-        <button className="topbar-icon-btn topbar-notification-btn" title="Notifications">
-          <span className="material-symbols-outlined">notifications</span>
-          <span className="notif-dot" />
-        </button>
-
-        {/* Avatar */}
-        <div className="topbar-avatar" title="Profile">
-          <span className="material-symbols-outlined">person</span>
-        </div>
       </div>
     </header>
   );

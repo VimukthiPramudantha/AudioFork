@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useRef, useLayoutEffect } from "react";
-import { AppSession, AudioDevice } from "../types/audio";
+import { AppSession, AudioDevice } from "../../types/audio";
 
 interface ActiveAppsSectionProps {
   sessions: AppSession[];
   playbackDevices: AudioDevice[];
   onVolumeChange: (pid: number, volume: number) => void;
   onToggleMute: (pid: number, currentMuted: boolean) => void;
+  onMuteAll: (mute: boolean) => void;
   onStartDrag: (session: AppSession, clientX: number, clientY: number) => void;
   draggingSession: AppSession | null;
 }
@@ -42,23 +43,32 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
   playbackDevices,
   onVolumeChange,
   onToggleMute,
+  onMuteAll,
   onStartDrag,
   draggingSession,
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
+  const [filterActiveOnly, setFilterActiveOnly] = useState(false);
   const prevTopsRef = useRef<Map<number, number>>(new Map());
   const listRef = useRef<HTMLDivElement | null>(null);
+
+  const visibleSessions = useMemo(
+    () => (filterActiveOnly ? sessions.filter((s) => s.state === "Active") : sessions),
+    [sessions, filterActiveOnly]
+  );
 
   // Sort apps to match their connected device's position (top device -> top, bottom device -> bottom)
   const orderedSessions = useMemo(() => {
     const deviceOrder = new Map<string, number>();
     playbackDevices.forEach((d, i) => deviceOrder.set(d.id, i));
-    return [...sessions].sort((a, b) => {
+    return [...visibleSessions].sort((a, b) => {
       const idxA = a.currentDeviceId !== undefined ? (deviceOrder.get(a.currentDeviceId) ?? 9999) : 9999;
       const idxB = b.currentDeviceId !== undefined ? (deviceOrder.get(b.currentDeviceId) ?? 9999) : 9999;
       return idxA - idxB;
     });
-  }, [sessions, playbackDevices]);
+  }, [visibleSessions, playbackDevices]);
+
+  const allMuted = orderedSessions.length > 0 && orderedSessions.every((s) => s.isMuted);
 
   const activeSessions = orderedSessions.filter((s) => s.state === "Active");
   const isStacked = orderedSessions.length > 1 && !isExpanded;
@@ -143,10 +153,22 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
               {isExpanded ? "Stack" : `Expand (${sessions.length})`}
             </button>
           )}
-          <button className="icon-btn" title="Mute all apps">
-            <span className="material-symbols-outlined">volume_off</span>
+          <button
+            className="icon-btn"
+            title={allMuted ? "Unmute all apps" : "Mute all apps"}
+            onClick={() => onMuteAll(!allMuted)}
+            style={allMuted ? { color: "var(--red)", background: "var(--red-bg)" } : undefined}
+          >
+            <span className="material-symbols-outlined">
+              {allMuted ? "volume_up" : "volume_off"}
+            </span>
           </button>
-          <button className="icon-btn" title="Filter">
+          <button
+            className="icon-btn"
+            title={filterActiveOnly ? "Show all apps" : "Show playing apps only"}
+            onClick={() => setFilterActiveOnly((p) => !p)}
+            style={filterActiveOnly ? { color: "var(--primary)", background: "var(--primary-bg)" } : undefined}
+          >
             <span className="material-symbols-outlined">filter_list</span>
           </button>
         </div>

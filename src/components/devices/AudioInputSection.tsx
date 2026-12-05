@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AudioDevice, AppSession } from "../types/audio";
+import { AudioDevice, AppSession } from "../../types/audio";
 
 interface AudioInputSectionProps {
   captureDevices: AudioDevice[];
@@ -123,13 +123,8 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
           </div>
         </div>
 
-        {/* Mode toggle + mute */}
+        {/* Mute input */}
         <div className="section-header-right">
-          <div className="topbar-segment">
-            <button className="active">Voice Isolation</button>
-            <button>Standard</button>
-            <button>Wide Spectrum</button>
-          </div>
           {defaultInput && (
             <button
               className={`mute-btn${defaultInput.isMuted ? " is-muted" : ""}`}

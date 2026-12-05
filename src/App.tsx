@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import { AudioDevice, AppSession } from "./types/audio";
 import {
@@ -13,14 +14,14 @@ import {
 } from "./services/audioApi";
 
 // New layout components
-import { Sidebar }                from "./components/Sidebar";
-import { TopBar }                 from "./components/TopBar";
-import { ActiveAppsSection }      from "./components/ActiveAppsSection";
-import { OutputEndpointsSection } from "./components/OutputEndpointsSection";
-import { AudioInputSection }      from "./components/AudioInputSection";
-import { BottomStatusBar }        from "./components/BottomStatusBar";
-import { ConnectionLinesOverlay } from "./components/ConnectionLinesOverlay";
-import { NodeGraphView }          from "./components/NodeGraphView";
+import { Sidebar }                from "./components/layout/Sidebar";
+import { TopBar }                 from "./components/layout/TopBar";
+import { BottomStatusBar }        from "./components/layout/BottomStatusBar";
+import { ActiveAppsSection }      from "./components/apps/ActiveAppsSection";
+import { OutputEndpointsSection } from "./components/devices/OutputEndpointsSection";
+import { AudioInputSection }      from "./components/devices/AudioInputSection";
+import { ConnectionLinesOverlay } from "./components/routing/ConnectionLinesOverlay";
+import { NodeGraphView }          from "./components/routing/NodeGraphView";
 
 export type NavTab = "all" | "sounds" | "mic" | "apps";
 
@@ -40,14 +41,24 @@ function App() {
   const [searchQuery,      setSearchQuery]      = useState("");
   const [viewMode,         setViewMode]         = useState<"matrix" | "graph">("matrix");
   const [showSettings,     setShowSettings]     = useState(false);
+  const [showEqualizer,    setShowEqualizer]    = useState(false);
+  const [eqBands,          setEqBands]          = useState<number[]>([0, 0, 0, 0, 0]);
   const [darkMode,         setDarkMode]         = useState(() => {
     return localStorage.getItem("audiofork-theme") === "dark";
+  });
+  const [removedDeviceIds, setRemovedDeviceIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("audiofork-removed-devices") || "[]");
+    } catch {
+      return [];
+    }
   });
   const topRowRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", darkMode ? "dark" : "light");
     localStorage.setItem("audiofork-theme", darkMode ? "dark" : "light");
+    invoke("set_window_theme", { dark: darkMode }).catch(() => {});
   }, [darkMode]);
 
   /* ── Toast ───────────────────────────────── */
@@ -128,6 +139,15 @@ function App() {
     }
   };
 
+  const handleRemoveDevice = (deviceId: string) => {
+    setRemovedDeviceIds((prev) => {
+      const next = prev.includes(deviceId) ? prev : [...prev, deviceId];
+      localStorage.setItem("audiofork-removed-devices", JSON.stringify(next));
+      return next;
+    });
+    showToast("Offline device removed ✓");
+  };
+
   /* ── App/session handlers ────────────────── */
   const handleRoute = async (pid: number, deviceId: string) => {
     if (pid === 0) {
@@ -173,15 +193,30 @@ function App() {
     }
   };
 
+  const handleMuteAll = async (mute: boolean) => {
+    try {
+      await Promise.all(effectiveSessions.map((s) => setAppMute(s.pid, mute)));
+      setSessions((prev) =>
+        prev.map((s) =>
+          effectiveSessions.some((es) => es.pid === s.pid) ? { ...s, isMuted: mute } : s
+        )
+      );
+      showToast(mute ? "All apps muted" : "All apps unmuted");
+    } catch (err) {
+      console.error("Failed to mute/unmute all apps:", err);
+      showToast("Failed to update mute state", false);
+    }
+  };
+
   /* ── Derived data ────────────────────────── */
   const q = searchQuery.trim().toLowerCase();
 
   const filteredDevices = useMemo(
     () =>
-      (showAllDevices ? devices : devices.filter((d) => d.state === "Active")).filter(
-        (d) => !q || d.name.toLowerCase().includes(q)
-      ),
-    [devices, showAllDevices, q]
+      (showAllDevices ? devices : devices.filter((d) => d.state === "Active"))
+        .filter((d) => !removedDeviceIds.includes(d.id))
+        .filter((d) => !q || d.name.toLowerCase().includes(q)),
+    [devices, showAllDevices, removedDeviceIds, q]
   );
 
   const renderDevices  = useMemo(() => filteredDevices.filter((d) => d.deviceType === "render"),  [filteredDevices]);
@@ -191,6 +226,11 @@ function App() {
     () =>
       sessions
         .filter((s) => s.pid !== 0)
+        .filter(
+          (s) =>
+            !s.appName.toLowerCase().includes("audiofork") &&
+            !s.processName.toLowerCase().includes("audiofork")
+        )
         .filter(
           (s) =>
             !q ||
@@ -306,6 +346,8 @@ function App() {
       <Sidebar
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
         counts={counts}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((p) => !p)}
@@ -315,12 +357,12 @@ function App() {
       {/* Main area */}
       <div className="main-area">
 
-        {/* Top bar */}
         <TopBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onRefresh={refreshAudioData}
           onToggleSidebar={() => setSidebarCollapsed((p) => !p)}
+          onOpenEqualizer={() => setShowEqualizer(true)}
           showAllDevices={showAllDevices}
           onToggleShowAll={() => setShowAllDevices((p) => !p)}
         />
@@ -379,6 +421,7 @@ function App() {
                     playbackDevices={renderDevices}
                     onVolumeChange={handleVolumeChange}
                     onToggleMute={handleToggleMute}
+                    onMuteAll={handleMuteAll}
                     onStartDrag={handleStartAppDrag}
                     draggingSession={draggingSession}
                   />
@@ -392,6 +435,7 @@ function App() {
                       onDeviceVolumeChange={handleDeviceVolumeChange}
                       onDeviceToggleMute={handleDeviceToggleMute}
                       onRouteApp={handleRoute}
+                      onRemoveDevice={handleRemoveDevice}
                       onRefresh={refreshAudioData}
                       hoveredDeviceId={hoveredDeviceId}
                     />
@@ -444,6 +488,56 @@ function App() {
             )}
           </div>
           <span className="drag-ghost-label">{draggingSession.appName}</span>
+        </div>
+      )}
+
+      {/* Equalizer Modal */}
+      {showEqualizer && (
+        <div className="settings-backdrop" onClick={() => setShowEqualizer(false)}>
+          <div className="settings-modal" style={{ width: 420 }} onClick={(e) => e.stopPropagation()}>
+            <div className="settings-modal-header">
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span className="material-symbols-outlined" style={{ color: "var(--primary)", fontSize: 20 }}>equalizer</span>
+                <span className="settings-modal-title">5-Band Equalizer</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <button
+                  className="btn-set-default"
+                  onClick={() => setEqBands([0, 0, 0, 0, 0])}
+                >
+                  Reset
+                </button>
+                <button className="icon-btn" onClick={() => setShowEqualizer(false)} title="Close">
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {["60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz"].map((label, idx) => (
+                <div key={label} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ width: 52, fontSize: 11, fontWeight: 600, color: "var(--text-secondary)" }}>
+                    {label}
+                  </span>
+                  <input
+                    type="range"
+                    min={-12}
+                    max={12}
+                    step={1}
+                    value={eqBands[idx]}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setEqBands((prev) => prev.map((b, i) => (i === idx ? val : b)));
+                    }}
+                    style={{ flex: 1 }}
+                  />
+                  <span style={{ width: 44, textAlign: "right", fontSize: 11, fontFamily: "monospace", color: "var(--text)" }}>
+                    {eqBands[idx] > 0 ? `+${eqBands[idx]}` : eqBands[idx]} dB
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

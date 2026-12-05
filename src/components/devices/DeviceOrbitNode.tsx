@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { AudioDevice, AppSession } from "../types/audio";
-import { AppBubble } from "./AppBubble";
+import { AudioDevice, AppSession } from "../../types/audio";
+import { AppBubble } from "../apps/AppBubble";
 
 interface DeviceOrbitNodeProps {
   device: AudioDevice;
