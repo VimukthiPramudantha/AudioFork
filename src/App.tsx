@@ -43,6 +43,13 @@ function App() {
   const [darkMode,         setDarkMode]         = useState(() => {
     return localStorage.getItem("audiofork-theme") === "dark";
   });
+  const [removedDeviceIds, setRemovedDeviceIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("audiofork-removed-devices") || "[]");
+    } catch {
+      return [];
+    }
+  });
   const topRowRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -128,6 +135,15 @@ function App() {
     }
   };
 
+  const handleRemoveDevice = (deviceId: string) => {
+    setRemovedDeviceIds((prev) => {
+      const next = prev.includes(deviceId) ? prev : [...prev, deviceId];
+      localStorage.setItem("audiofork-removed-devices", JSON.stringify(next));
+      return next;
+    });
+    showToast("Offline device removed ✓");
+  };
+
   /* ── App/session handlers ────────────────── */
   const handleRoute = async (pid: number, deviceId: string) => {
     if (pid === 0) {
@@ -178,10 +194,10 @@ function App() {
 
   const filteredDevices = useMemo(
     () =>
-      (showAllDevices ? devices : devices.filter((d) => d.state === "Active")).filter(
-        (d) => !q || d.name.toLowerCase().includes(q)
-      ),
-    [devices, showAllDevices, q]
+      (showAllDevices ? devices : devices.filter((d) => d.state === "Active"))
+        .filter((d) => !removedDeviceIds.includes(d.id))
+        .filter((d) => !q || d.name.toLowerCase().includes(q)),
+    [devices, showAllDevices, removedDeviceIds, q]
   );
 
   const renderDevices  = useMemo(() => filteredDevices.filter((d) => d.deviceType === "render"),  [filteredDevices]);
@@ -394,6 +410,7 @@ function App() {
                       onDeviceVolumeChange={handleDeviceVolumeChange}
                       onDeviceToggleMute={handleDeviceToggleMute}
                       onRouteApp={handleRoute}
+                      onRemoveDevice={handleRemoveDevice}
                       onRefresh={refreshAudioData}
                       hoveredDeviceId={hoveredDeviceId}
                     />

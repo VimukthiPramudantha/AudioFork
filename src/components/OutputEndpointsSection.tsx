@@ -8,6 +8,7 @@ interface OutputEndpointsSectionProps {
   onDeviceVolumeChange: (deviceId: string, volume: number) => void;
   onDeviceToggleMute: (deviceId: string, currentMuted: boolean) => void;
   onRouteApp: (pid: number, deviceId: string) => void;
+  onRemoveDevice: (deviceId: string) => void;
   onRefresh: () => void;
   hoveredDeviceId: string | null;
 }
@@ -33,12 +34,15 @@ const EndpointCard: React.FC<{
   onVolumeChange: (id: string, v: number) => void;
   onToggleMute: (id: string, m: boolean) => void;
   onRouteApp: (pid: number, deviceId: string) => void;
+  onRemoveDevice: (id: string) => void;
   isHovered: boolean;
 }> = ({
   device, assignedSessions,
-  onSetDefault, onVolumeChange, onToggleMute, onRouteApp, isHovered,
+  onSetDefault, onVolumeChange, onToggleMute, onRouteApp, onRemoveDevice, isHovered,
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const vol = device.volume ?? 1;
   const pct = Math.round(vol * 100);
   const isActive = device.state === "Active";
@@ -125,9 +129,87 @@ const EndpointCard: React.FC<{
               </span>
             </button>
           )}
-          <button className="icon-btn" title="Device settings">
-            <span className="material-symbols-outlined">more_horiz</span>
-          </button>
+          <div style={{ position: "relative" }}>
+            <button
+              className="icon-btn"
+              title="Device options"
+              onClick={(e) => {
+                e.stopPropagation();
+                setMenuOpen((p) => !p);
+                setConfirmRemove(false);
+              }}
+            >
+              <span className="material-symbols-outlined">more_horiz</span>
+            </button>
+
+            {menuOpen && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  position: "absolute",
+                  top: "calc(100% + 6px)",
+                  right: 0,
+                  minWidth: 190,
+                  background: "var(--surface)",
+                  border: "1px solid var(--outline)",
+                  borderRadius: "var(--radius-md)",
+                  boxShadow: "var(--shadow-md)",
+                  padding: 8,
+                  zIndex: 40,
+                }}
+              >
+                {!confirmRemove ? (
+                  <button
+                    disabled={isActive}
+                    onClick={() => setConfirmRemove(true)}
+                    title={isActive ? "Active devices cannot be removed" : "Remove this offline device"}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "6px 10px",
+                      borderRadius: "var(--radius-sm)",
+                      border: "none",
+                      background: "none",
+                      color: isActive ? "var(--text-muted)" : "var(--red)",
+                      cursor: isActive ? "not-allowed" : "pointer",
+                      fontSize: 12,
+                      fontWeight: 500,
+                      opacity: isActive ? 0.55 : 1,
+                    }}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: 15 }}>delete</span>
+                    Remove Device
+                  </button>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 2 }}>
+                    <span style={{ fontSize: 11, color: "var(--text)", fontWeight: 500 }}>
+                      Remove offline device?
+                    </span>
+                    <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                      <button
+                        className="confirm-btn cancel"
+                        onClick={() => { setConfirmRemove(false); setMenuOpen(false); }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        className="confirm-btn yes"
+                        onClick={() => {
+                          setConfirmRemove(false);
+                          setMenuOpen(false);
+                          onRemoveDevice(device.id);
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -187,6 +269,7 @@ export const OutputEndpointsSection: React.FC<OutputEndpointsSectionProps> = ({
   onDeviceVolumeChange,
   onDeviceToggleMute,
   onRouteApp,
+  onRemoveDevice,
   onRefresh,
   hoveredDeviceId,
 }) => {
@@ -261,6 +344,7 @@ export const OutputEndpointsSection: React.FC<OutputEndpointsSectionProps> = ({
                   onVolumeChange={onDeviceVolumeChange}
                   onToggleMute={onDeviceToggleMute}
                   onRouteApp={onRouteApp}
+                  onRemoveDevice={onRemoveDevice}
                   isHovered={hoveredDeviceId === device.id}
                 />
               </div>
