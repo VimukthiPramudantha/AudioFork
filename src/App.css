@@ -110,9 +110,11 @@
 .default-input-panel,
 .input-device-card,
 .mic-app-card.armed {
-  background: rgba(236, 236, 236, 0.411);
-  /* backdrop-filter: blur(10px); */
-  /* -webkit-backdrop-filter: blur(10px); */
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 :root[data-theme="dark"] .app-card,
@@ -120,9 +122,11 @@
 :root[data-theme="dark"] .default-input-panel,
 :root[data-theme="dark"] .input-device-card,
 :root[data-theme="dark"] .mic-app-card.armed {
-  background: rgba(33, 34, 42, 0.26);
-  /* backdrop-filter: blur(10px); */
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(33, 34, 42, 0.45);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
