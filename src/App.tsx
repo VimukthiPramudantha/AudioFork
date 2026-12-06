@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import toast, { Toaster } from "react-hot-toast";
 import "./App.css";
 import { AudioDevice, AppSession } from "./types/audio";
 import {
@@ -30,13 +31,12 @@ function App() {
   const [sessions,         setSessions]         = useState<AppSession[]>([]);
   const [loading,          setLoading]          = useState(false);
   const [activeTab,        setActiveTab]        = useState<NavTab>("all");
-  const [toast,            setToast]            = useState<{ msg: string; ok: boolean } | null>(null);
   const [draggingSession,  setDraggingSession]  = useState<AppSession | null>(null);
   const [dragPos,          setDragPos]          = useState<{ x: number; y: number } | null>(null);
   const [hoveredDeviceId,  setHoveredDeviceId]  = useState<string | null>(null);
   const [routedOverrides,  setRoutedOverrides]  = useState<Record<number, string>>({});
   const [pollLatencyMs,    setPollLatencyMs]    = useState<number>(0);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [showAllDevices,   setShowAllDevices]   = useState(false);
   const [searchQuery,      setSearchQuery]      = useState("");
   const [viewMode,         setViewMode]         = useState<"matrix" | "graph">("matrix");
@@ -61,13 +61,14 @@ function App() {
     invoke("set_window_theme", { dark: darkMode }).catch(() => {});
   }, [darkMode]);
 
-  /* ── Toast ───────────────────────────────── */
   const showToast = (msg: string, ok = true) => {
-    setToast({ msg, ok });
-    setTimeout(() => setToast(null), 3500);
+    if (ok) {
+      toast.success(msg, { position: "bottom-center" });
+    } else {
+      toast.error(msg, { position: "bottom-center" });
+    }
   };
 
-  /* ── Data fetching ───────────────────────── */
   const refreshAudioData = useCallback(async () => {
     setLoading(true);
     const t0 = performance.now();
@@ -317,27 +318,37 @@ function App() {
     };
   }, [draggingSession]);
 
-  /* ── Determine which sessions to show based on active tab ── */
   const displayedSessions = useMemo(() => {
     if (activeTab === "sounds") return effectiveSessions;
-    if (activeTab === "mic")    return [];    // mic tab: show input section only
+    if (activeTab === "mic")    return [];    
     if (activeTab === "apps")   return effectiveSessions;
-    return effectiveSessions; // "all"
+    return effectiveSessions; 
   }, [activeTab, effectiveSessions]);
 
   const showOutputSection = activeTab !== "mic";
   const showInputSection  = activeTab === "all" || activeTab === "mic";
 
-  /* ── Render ──────────────────────────────── */
   return (
     <div className="app-shell">
-
-      {/* Toast */}
-      {toast && (
-        <div className={`toast ${toast.ok ? "toast-ok" : "toast-err"}`}>
-          {toast.msg}
-        </div>
-      )}
+      <Toaster
+        position="bottom-center"
+        containerStyle={{ bottom: 24 }}
+        toastOptions={{
+          style: {
+            padding: "10px 16px",
+            background: darkMode
+              ? "radial-gradient(ellipse 150% 130% at 30% 0%, rgba(68, 79, 239, 0.24) 0%, rgba(26, 63, 186, 0.1) 55%, transparent 90%), rgba(33, 34, 42, 0.92)"
+              : "linear-gradient(135deg, rgba(214, 245, 232, 0.92), rgba(255, 255, 255, 0.92))",
+            color: "var(--text)",
+            border: darkMode
+              ? "1px solid rgba(68, 79, 239, 0.3)"
+              : "1px solid rgba(16, 185, 129, 0.28)",
+            backdropFilter: "blur(14px)",
+            WebkitBackdropFilter: "blur(14px)",
+            boxShadow: "var(--shadow-md)",
+          },
+        }}
+      />
 
       {/* Loading bar */}
       {loading && <div className="loading-bar" />}
