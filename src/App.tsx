@@ -36,7 +36,7 @@ function App() {
   const [hoveredDeviceId,  setHoveredDeviceId]  = useState<string | null>(null);
   const [routedOverrides,  setRoutedOverrides]  = useState<Record<number, string>>({});
   const [pollLatencyMs,    setPollLatencyMs]    = useState<number>(0);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [showAllDevices,   setShowAllDevices]   = useState(false);
   const [searchQuery,      setSearchQuery]      = useState("");
   const [viewMode,         setViewMode]         = useState<"matrix" | "graph">("matrix");
@@ -337,11 +337,11 @@ function App() {
           style: {
             padding: "10px 16px",
             background: darkMode
-              ? "linear-gradient(135deg, rgba(60, 20, 24, 0.92), rgba(32, 47, 163, 0.92))"
+              ? "radial-gradient(ellipse 150% 130% at 30% 0%, rgba(68, 79, 239, 0.24) 0%, rgba(26, 63, 186, 0.1) 55%, transparent 90%), rgba(33, 34, 42, 0.92)"
               : "linear-gradient(135deg, rgba(214, 245, 232, 0.92), rgba(255, 255, 255, 0.92))",
             color: "var(--text)",
             border: darkMode
-              ? "1px solid rgba(239, 68, 68, 0.28)"
+              ? "1px solid rgba(68, 79, 239, 0.3)"
               : "1px solid rgba(16, 185, 129, 0.28)",
             backdropFilter: "blur(14px)",
             WebkitBackdropFilter: "blur(14px)",
