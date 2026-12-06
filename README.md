@@ -53,7 +53,7 @@
 ## Installation
 
 1. Go to the [Releases](../../releases) page and download one of the Windows installers:
-   - **`audiofork_0.1.0_x64-setup.exe`** *(Recommended)* — NSIS installer with guided setup.
+   - **`audiofork_setup.exe`** *(Recommended)* — NSIS installer with guided setup.
    - **`audiofork_0.1.0_x64_en-US.msi`** — Standard Windows Installer package.
 2. Run the installer. If Windows SmartScreen appears, click **More info → Run anyway**.
 3. Launch **AudioFork** from the Start Menu or Desktop shortcut.
