@@ -770,7 +770,21 @@ pub fn list_sessions() -> Result<Vec<AppSession>, String> {
 
         CoUninitialize();
 
-        let mut result: Vec<AppSession> = sessions_map.into_values().collect();
+        // Deduplicate sessions that belong to the same application (e.g. WhatsApp.Root.exe + its WebView2 subprocess)
+        // Prefer Active sessions over Inactive/Expired ones.
+        let mut by_app: HashMap<String, AppSession> = HashMap::new();
+        for session in sessions_map.into_values() {
+            let key = session.app_name.to_lowercase();
+            if let Some(existing) = by_app.get_mut(&key) {
+                if existing.state != "Active" && session.state == "Active" {
+                    *existing = session;
+                }
+            } else {
+                by_app.insert(key, session);
+            }
+        }
+
+        let mut result: Vec<AppSession> = by_app.into_values().collect();
         // Sort active applications first, then by app name
         result.sort_by(|a, b| {
             let state_order_a = if a.state == "Active" { 0 } else { 1 };

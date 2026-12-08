@@ -1,4 +1,4 @@
-﻿/* ══════════════════════════════════════════════
+/* ══════════════════════════════════════════════
    SECTION CARD (shared)
 ══════════════════════════════════════════════ */
 .section-card {
@@ -274,6 +274,9 @@
   position: relative;
   padding-bottom: 40px;
   cursor: pointer;
+}
+.app-list.is-stacked .app-card {
+  background: var(--surface);
 }
 
 .stack-count-pill {
@@ -595,6 +598,9 @@ input[type="range"].green-thumb::-webkit-slider-thumb {
   position: relative;
   padding-bottom: 40px;
   cursor: pointer;
+}
+.endpoint-list.is-stacked .endpoint-card {
+  background: var(--surface);
 }
 
 .endpoint-card {

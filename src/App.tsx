@@ -280,7 +280,6 @@ function App() {
     }
   }, [defaultPlaybackDevice, effectiveSessions, refreshAudioData]);
 
-  /* ── Pointer drag ─────────────────────────── */
   const handleStartAppDrag = useCallback((session: AppSession, clientX: number, clientY: number) => {
     setDraggingSession(session);
     setDragPos({ x: clientX, y: clientY });
