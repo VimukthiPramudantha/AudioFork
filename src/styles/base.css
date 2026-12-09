@@ -202,17 +202,39 @@ body {
 }
 .sidebar.collapsed {
   width: 60px;
+  overflow: visible;
 }
-/* .sidebar::after {
-  content: "";
+.sidebar.collapsed .sidebar-nav {
+  overflow: visible;
+}
+.sidebar.collapsed .nav-item[data-tooltip] {
+  position: relative;
+  overflow: visible;
+}
+.sidebar.collapsed .nav-item[data-tooltip]::after {
+  content: attr(data-tooltip);
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 2px;
-  height: 40%;
-  background: linear-gradient(to top, rgba(0, 128, 0, 0.507), transparent);
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--outline);
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
   pointer-events: none;
-} */
+  opacity: 0;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  z-index: 200;
+}
+.sidebar.collapsed .nav-item[data-tooltip]:hover::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
 .sidebar.collapsed .sidebar-label,
 .sidebar.collapsed .sidebar-brand-text,
 .sidebar.collapsed .sidebar-section-title,

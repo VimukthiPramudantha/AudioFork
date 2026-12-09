@@ -80,7 +80,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             key={item.id}
             className={`nav-item${activeTab === item.id ? " active" : ""}`}
             onClick={() => onTabChange(item.id)}
-            title={collapsed ? item.label : undefined}
+            data-tooltip={collapsed ? item.label : undefined}
           >
             <span className="material-symbols-outlined">{item.icon}</span>
             <span className="sidebar-label">{item.label}</span>
@@ -96,7 +96,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           className={`nav-item${viewMode === "matrix" ? " active" : ""}`}
           onClick={() => onViewModeChange("matrix")}
-          title={collapsed ? "Matrix" : undefined}
+          data-tooltip={collapsed ? "Matrix" : undefined}
         >
           <span className="material-symbols-outlined">splitscreen</span>
           <span className="sidebar-label">Matrix</span>
@@ -105,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           className={`nav-item${viewMode === "graph" ? " active" : ""}`}
           onClick={() => onViewModeChange("graph")}
-          title={collapsed ? "Node Graph" : undefined}
+          data-tooltip={collapsed ? "Node Graph" : undefined}
         >
           <span className="material-symbols-outlined">account_tree</span>
           <span className="sidebar-label">Node Graph</span>
