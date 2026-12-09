@@ -1,5 +1,6 @@
 import React from "react";
 import logoImg from "../../assets/logo.png";
+import logoBlackImg from "../../assets/logo-black.png";
 
 export type NavTab = "all" | "sounds" | "mic" | "apps";
 
@@ -57,16 +58,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Brand */}
       <div className="sidebar-brand">
         <div className="sidebar-brand-icon">
-          {darkMode ? (
-            <img
-              src={logoImg}
-              alt="AudioFork"
-              draggable={false}
-              style={{ width: 32, height: 32, objectFit: "contain" }}
-            />
-          ) : (
-            <span className="material-symbols-outlined">graphic_eq</span>
-          )}
+          <img
+            src={darkMode ? logoImg : logoBlackImg}
+            alt="AudioFork"
+            draggable={false}
+            style={{ width: 32, height: 32, objectFit: "contain" }}
+          />
         </div>
         <div className="sidebar-brand-text">
           <div className="sidebar-brand-name">AudioFork</div>

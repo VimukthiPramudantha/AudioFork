@@ -241,16 +241,12 @@ body {
   width: 40px !important;
   height: 40px !important;
   border-radius: var(--radius-sm);
-  background: var(--primary);
+  background: transparent;
   color: var(--on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: var(--shadow-xs);
-}
-[data-theme="dark"] .sidebar-brand-icon {
-  background: transparent;
   box-shadow: none;
 }
 .sidebar-brand-icon .material-symbols-outlined {
