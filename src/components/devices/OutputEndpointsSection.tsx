@@ -248,9 +248,21 @@ const EndpointCard: React.FC<{
               <span key={s.pid} className="app-chip">
                 <span
                   className="chip-icon"
-                  style={{ background: "#0058bc" }}
+                  style={{
+                    background: s.icon ? "transparent" : "#0058bc",
+                    overflow: "hidden",
+                  }}
                 >
-                  <span className="material-symbols-outlined">music_note</span>
+                  {s.icon ? (
+                    <img
+                      src={s.icon}
+                      alt={s.appName}
+                      draggable={false}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    <span className="material-symbols-outlined">music_note</span>
+                  )}
                 </span>
                 {s.appName}
               </span>
