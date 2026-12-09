@@ -40,6 +40,24 @@ function App() {
     invoke("set_window_theme", { dark: darkMode }).catch(() => {});
   }, [darkMode]);
 
+  useEffect(() => {
+    const preventRangeScroll = (e: WheelEvent) => {
+      if (
+        (e.target as HTMLElement | null)?.closest?.(
+          '.vol-row, .endpoint-vol-row, .gain-row, input[type="range"]'
+        )
+      ) {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener("wheel", preventRangeScroll, {
+      passive: false,
+      capture: true,
+    });
+    return () =>
+      document.removeEventListener("wheel", preventRangeScroll, { capture: true });
+  }, []);
+
   const {
     loading,
     pollLatencyMs,

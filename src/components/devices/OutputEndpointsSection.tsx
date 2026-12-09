@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { AudioDevice, AppSession } from "../../types/audio";
+import { handleVolumeWheel } from "../../utils/volumeWheel";
 
 interface OutputEndpointsSectionProps {
   devices: AudioDevice[];                // only render = render devices
@@ -223,6 +224,9 @@ const EndpointCard: React.FC<{
             value={vol}
             style={{ flex: 1, background: sliderBg(vol) }}
             onChange={(e) => onVolumeChange(device.id, parseFloat(e.target.value))}
+            onWheel={(e) =>
+              handleVolumeWheel(e, vol, (next) => onVolumeChange(device.id, next))
+            }
           />
           <span className="vol-pct">{device.isMuted ? "Muted" : `${pct}%`}</span>
         </div>
