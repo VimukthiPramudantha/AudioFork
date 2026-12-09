@@ -102,6 +102,7 @@ function App() {
         onViewModeChange={setViewMode}
         counts={counts}
         collapsed={sidebarCollapsed}
+        darkMode={darkMode}
         onToggleCollapse={() => setSidebarCollapsed((p) => !p)}
         onOpenSettings={() => setShowSettings(true)}
       />

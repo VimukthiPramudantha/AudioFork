@@ -1,4 +1,5 @@
 import React from "react";
+import logoImg from "../../assets/logo.png";
 
 export type NavTab = "all" | "sounds" | "mic" | "apps";
 
@@ -9,6 +10,7 @@ interface SidebarProps {
   onViewModeChange: (mode: "matrix" | "graph") => void;
   counts: { all: number; sounds: number; mic: number; apps: number };
   collapsed: boolean;
+  darkMode: boolean;
   onToggleCollapse: () => void;
   onOpenSettings: () => void;
 }
@@ -34,6 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onViewModeChange,
   counts,
   collapsed,
+  darkMode,
   onToggleCollapse: _onToggleCollapse,
   onOpenSettings,
 }) => {
@@ -54,7 +57,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Brand */}
       <div className="sidebar-brand">
         <div className="sidebar-brand-icon">
-          <span className="material-symbols-outlined">graphic_eq</span>
+          {darkMode ? (
+            <img
+              src={logoImg}
+              alt="AudioFork"
+              draggable={false}
+              style={{ width: 32, height: 32, objectFit: "contain" }}
+            />
+          ) : (
+            <span className="material-symbols-outlined">graphic_eq</span>
+          )}
         </div>
         <div className="sidebar-brand-text">
           <div className="sidebar-brand-name">AudioFork</div>

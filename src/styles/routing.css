@@ -117,9 +117,6 @@
   font-size: 15px;
 }
 
-/* ══════════════════════════════════════════════
-   TOP ROW: ACTIVE APPS  |  OUTPUT ENDPOINTS
-══════════════════════════════════════════════ */
 .top-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -133,7 +130,6 @@
   }
 }
 
-/* ── Dotted Snake Connection Lines ── */
 .connection-lines-svg {
   position: absolute;
   opacity: 70%;
@@ -163,9 +159,6 @@
   }
 }
 
-/* ══════════════════════════════════════════════
-   NODE GRAPH VIEW (Read-only)
-══════════════════════════════════════════════ */
 .node-graph-canvas {
   position: relative;
   display: grid;
@@ -210,12 +203,6 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-xs);
   position: relative;
-}
-.graph-node-app {
-  border-left: 3px solid var(--primary);
-}
-.graph-node-device {
-  border-right: 3px solid var(--green);
 }
 .graph-node-info {
   flex: 1;
