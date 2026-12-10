@@ -1,4 +1,4 @@
-﻿@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200");
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200");
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 
 :root {
@@ -202,17 +202,39 @@ body {
 }
 .sidebar.collapsed {
   width: 60px;
+  overflow: visible;
 }
-/* .sidebar::after {
-  content: "";
+.sidebar.collapsed .sidebar-nav {
+  overflow: visible;
+}
+.sidebar.collapsed .nav-item[data-tooltip] {
+  position: relative;
+  overflow: visible;
+}
+.sidebar.collapsed .nav-item[data-tooltip]::after {
+  content: attr(data-tooltip);
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 2px;
-  height: 40%;
-  background: linear-gradient(to top, rgba(0, 128, 0, 0.507), transparent);
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--outline);
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
   pointer-events: none;
-} */
+  opacity: 0;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  z-index: 200;
+}
+.sidebar.collapsed .nav-item[data-tooltip]:hover::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
 .sidebar.collapsed .sidebar-label,
 .sidebar.collapsed .sidebar-brand-text,
 .sidebar.collapsed .sidebar-section-title,
@@ -241,13 +263,13 @@ body {
   width: 40px !important;
   height: 40px !important;
   border-radius: var(--radius-sm);
-  background: var(--primary);
+  background: transparent;
   color: var(--on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: var(--shadow-xs);
+  box-shadow: none;
 }
 .sidebar-brand-icon .material-symbols-outlined {
   font-size: 23px;
@@ -685,4 +707,245 @@ body {
 }
 .view-toggle button.active .material-symbols-outlined {
   color: var(--primary);
+}
+
+/* ── Update Download Button (Uiverse.io by nazar-gavrylyk) ── */
+.update-dl-container {
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  font-family: Arial, Helvetica, sans-serif;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  transform: scale(0.62);
+  transform-origin: right center;
+}
+
+.update-dl-label {
+  background-color: transparent;
+  border: 2px solid rgb(91, 91, 240);
+  display: flex;
+  align-items: center;
+  border-radius: 50px;
+  width: 160px;
+  cursor: pointer;
+  transition: all 0.4s ease;
+  padding: 5px;
+  position: relative;
+}
+
+.update-dl-label::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: var(--text);
+  width: 8px;
+  height: 8px;
+  transition: all 0.4s ease;
+  border-radius: 100%;
+  margin: auto;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.update-dl-label .update-dl-input {
+  display: none;
+}
+
+.update-dl-label .update-dl-title {
+  font-size: 17px;
+  color: var(--text);
+  margin: 0;
+  transition: all 0.4s ease;
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  text-align: center;
+}
+
+.update-dl-label .update-dl-title:last-child {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.update-dl-label .update-dl-circle {
+  height: 45px;
+  width: 45px;
+  border-radius: 50%;
+  background-color: rgb(91, 91, 240);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.4s ease;
+  position: relative;
+  box-shadow: 0 0 0 0 rgb(255, 255, 255);
+  overflow: hidden;
+}
+
+.update-dl-label .update-dl-circle .update-dl-icon {
+  color: #fff;
+  width: 30px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  transition: all 0.4s ease;
+}
+
+.update-dl-label .update-dl-circle .update-dl-square {
+  aspect-ratio: 1;
+  width: 15px;
+  border-radius: 2px;
+  background-color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  transition: all 0.4s ease;
+}
+
+.update-dl-label .update-dl-circle::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  background-color: #3333a8;
+  width: 100%;
+  height: 0;
+  transition: all 0.4s ease;
+}
+
+.update-dl-label:has(.update-dl-input:checked) {
+  width: 57px;
+  animation: update-dl-installed 0.4s ease 3.5s forwards;
+}
+
+.update-dl-label:has(.update-dl-input:checked)::before {
+  animation: update-dl-rotate 3s ease-in-out 0.4s forwards;
+}
+
+.update-dl-label .update-dl-input:checked + .update-dl-circle {
+  animation:
+    update-dl-pulse 1s forwards,
+    update-dl-circleDelete 0.2s ease 3.5s forwards;
+  rotate: 180deg;
+}
+
+.update-dl-label .update-dl-input:checked + .update-dl-circle::before {
+  animation: update-dl-installing 3s ease-in-out forwards;
+}
+
+.update-dl-label .update-dl-input:checked + .update-dl-circle .update-dl-icon {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.update-dl-label .update-dl-input:checked ~ .update-dl-circle .update-dl-square {
+  opacity: 1;
+  visibility: visible;
+}
+
+.update-dl-label .update-dl-input:checked ~ .update-dl-title {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.update-dl-label .update-dl-input:checked ~ .update-dl-title:last-child {
+  animation: update-dl-showInstalledMessage 0.4s ease 3.5s forwards;
+}
+
+@keyframes update-dl-pulse {
+  0% {
+    scale: 0.95;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+  }
+  70% {
+    scale: 1;
+    box-shadow: 0 0 0 16px rgba(255, 255, 255, 0);
+  }
+  100% {
+    scale: 0.95;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+}
+
+@keyframes update-dl-installing {
+  from {
+    height: 0;
+  }
+  to {
+    height: 100%;
+  }
+}
+
+@keyframes update-dl-rotate {
+  0% {
+    transform: rotate(-90deg) translate(27px) rotate(0);
+    opacity: 1;
+    visibility: visible;
+  }
+  99% {
+    transform: rotate(270deg) translate(27px) rotate(270deg);
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes update-dl-installed {
+  100% {
+    width: 150px;
+    border-color: rgb(35, 174, 35);
+  }
+}
+
+@keyframes update-dl-circleDelete {
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes update-dl-showInstalledMessage {
+  100% {
+    opacity: 1;
+    visibility: visible;
+    right: 56px;
+  }
+}
+
+.update-dl-label.update-dl-no-update {
+  border-color: rgb(239, 68, 68);
+  animation: update-dl-shake 0.45s ease;
+}
+
+.update-dl-label.update-dl-no-update .update-dl-circle {
+  background-color: rgb(239, 68, 68);
+}
+
+@keyframes update-dl-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
 }

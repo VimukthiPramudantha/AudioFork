@@ -22,6 +22,47 @@ fn show_or_create_main_window(app: &AppHandle) {
     }
 }
 
+#[tauri::command]
+async fn download_and_run_update(
+    app: tauri::AppHandle,
+    url: String,
+    file_name: String,
+) -> Result<(), String> {
+    let safe_name = std::path::Path::new(&file_name)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("AudioFork-Setup.exe")
+        .to_string();
+    let dest = std::env::temp_dir().join(&safe_name);
+
+    let mut cmd = std::process::Command::new("curl.exe");
+    cmd.args(["-fL", "-o"])
+        .arg(&dest)
+        .arg(&url);
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let status = cmd
+        .status()
+        .map_err(|e| format!("Failed to run curl.exe: {}", e))?;
+
+    if !status.success() {
+        return Err(format!("Download failed with exit code {:?}", status.code()));
+    }
+
+    std::process::Command::new(&dest)
+        .spawn()
+        .map_err(|e| format!("Failed to launch installer: {}", e))?;
+
+    app.exit(0);
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
@@ -66,7 +107,8 @@ pub fn run() {
             route_app_to_device,
             set_app_volume,
             set_app_mute,
-            set_window_theme
+            set_window_theme,
+            download_and_run_update
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

@@ -23,6 +23,10 @@ use windows::Win32::System::Com::{
     COINIT_MULTITHREADED,
 };
 #[cfg(windows)]
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+};
+#[cfg(windows)]
 use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_FORMAT,
     PROCESS_QUERY_LIMITED_INFORMATION,
@@ -511,8 +515,67 @@ fn extract_exe_icon_data_url(exe_path: &str) -> Option<String> {
     extracted
 }
 
+/// Walk up the parent process chain for a `msedgewebview2.exe` process to find the
+/// host application PID (e.g., WhatsApp, Teams, etc.).
+#[cfg(windows)]
+fn resolve_webview2_host_pid(pid: u32) -> Option<u32> {
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).ok()?;
+        struct SnapshotGuard(HANDLE);
+        impl Drop for SnapshotGuard {
+            fn drop(&mut self) {
+                unsafe {
+                    let _ = CloseHandle(self.0);
+                }
+            }
+        }
+        let _guard = SnapshotGuard(snapshot);
+
+        let mut entry = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
+
+        let mut processes: HashMap<u32, (u32, String)> = HashMap::new();
+        if Process32FirstW(snapshot, &mut entry).is_ok() {
+            loop {
+                let len = entry
+                    .szExeFile
+                    .iter()
+                    .position(|&c| c == 0)
+                    .unwrap_or(entry.szExeFile.len());
+                let exe_name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_lowercase();
+                processes.insert(entry.th32ProcessID, (entry.th32ParentProcessID, exe_name));
+
+                if Process32NextW(snapshot, &mut entry).is_err() {
+                    break;
+                }
+            }
+        }
+
+        let mut curr = pid;
+        for _ in 0..16 {
+            let &(parent_pid, _) = processes.get(&curr)?;
+            if parent_pid == 0 || parent_pid == curr {
+                return None;
+            }
+            let (_, parent_exe) = processes.get(&parent_pid)?;
+            if parent_exe != "msedgewebview2.exe" {
+                return Some(parent_pid);
+            }
+            curr = parent_pid;
+        }
+        None
+    }
+}
+
 #[cfg(windows)]
 fn get_process_info(pid: u32) -> (String, String, Option<String>) {
+    get_process_info_inner(pid, 0)
+}
+
+#[cfg(windows)]
+fn get_process_info_inner(pid: u32, depth: u8) -> (String, String, Option<String>) {
     if pid == 0 {
         return ("System Audio".to_string(), "System".to_string(), None);
     }
@@ -553,6 +616,15 @@ fn get_process_info(pid: u32) -> (String, String, Option<String>) {
                     .and_then(|n| n.to_str())
                     .unwrap_or(&file_name)
                     .to_string();
+
+                // If this audio session belongs to a WebView2 subprocess, resolve its host app
+                // (e.g. WhatsApp, Teams) so it displays the host app's name and icon.
+                if depth == 0 && stem.eq_ignore_ascii_case("msedgewebview2") {
+                    if let Some(host_pid) = resolve_webview2_host_pid(pid) {
+                        return get_process_info_inner(host_pid, depth + 1);
+                    }
+                }
+
                 let icon = get_uwp_package_icon(handle)
                     .or_else(|| extract_exe_icon_data_url(&full_path));
 
@@ -698,7 +770,21 @@ pub fn list_sessions() -> Result<Vec<AppSession>, String> {
 
         CoUninitialize();
 
-        let mut result: Vec<AppSession> = sessions_map.into_values().collect();
+        // Deduplicate sessions that belong to the same application (e.g. WhatsApp.Root.exe + its WebView2 subprocess)
+        // Prefer Active sessions over Inactive/Expired ones.
+        let mut by_app: HashMap<String, AppSession> = HashMap::new();
+        for session in sessions_map.into_values() {
+            let key = session.app_name.to_lowercase();
+            if let Some(existing) = by_app.get_mut(&key) {
+                if existing.state != "Active" && session.state == "Active" {
+                    *existing = session;
+                }
+            } else {
+                by_app.insert(key, session);
+            }
+        }
+
+        let mut result: Vec<AppSession> = by_app.into_values().collect();
         // Sort active applications first, then by app name
         result.sort_by(|a, b| {
             let state_order_a = if a.state == "Active" { 0 } else { 1 };

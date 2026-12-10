@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { AudioDevice, AppSession } from "../../types/audio";
+import { handleVolumeWheel } from "../../utils/volumeWheel";
 
 interface OutputEndpointsSectionProps {
   devices: AudioDevice[];                // only render = render devices
@@ -223,6 +224,9 @@ const EndpointCard: React.FC<{
             value={vol}
             style={{ flex: 1, background: sliderBg(vol) }}
             onChange={(e) => onVolumeChange(device.id, parseFloat(e.target.value))}
+            onWheel={(e) =>
+              handleVolumeWheel(e, vol, (next) => onVolumeChange(device.id, next))
+            }
           />
           <span className="vol-pct">{device.isMuted ? "Muted" : `${pct}%`}</span>
         </div>
@@ -248,9 +252,21 @@ const EndpointCard: React.FC<{
               <span key={s.pid} className="app-chip">
                 <span
                   className="chip-icon"
-                  style={{ background: "#0058bc" }}
+                  style={{
+                    background: s.icon ? "transparent" : "#0058bc",
+                    overflow: "hidden",
+                  }}
                 >
-                  <span className="material-symbols-outlined">music_note</span>
+                  {s.icon ? (
+                    <img
+                      src={s.icon}
+                      alt={s.appName}
+                      draggable={false}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    <span className="material-symbols-outlined">music_note</span>
+                  )}
                 </span>
                 {s.appName}
               </span>

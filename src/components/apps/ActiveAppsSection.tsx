@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useLayoutEffect } from "react";
 import { AppSession, AudioDevice } from "../../types/audio";
+import { handleVolumeWheel } from "../../utils/volumeWheel";
 
 interface ActiveAppsSectionProps {
   sessions: AppSession[];
@@ -311,6 +312,10 @@ export const ActiveAppsSection: React.FC<ActiveAppsSectionProps> = ({
                     onChange={(e) => {
                       e.stopPropagation();
                       onVolumeChange(session.pid, parseFloat(e.target.value));
+                    }}
+                    onWheel={(e) => {
+                      e.stopPropagation();
+                      handleVolumeWheel(e, vol, (next) => onVolumeChange(session.pid, next));
                     }}
                     onClick={(e) => e.stopPropagation()}
                   />

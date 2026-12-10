@@ -246,7 +246,7 @@ export const DeviceOrbitNode: React.FC<DeviceOrbitNodeProps> = ({
                 setShowPopup(false);
               }}
             >
-              ✓ Set as Default Device
+               Set as Default Device
             </button>
           )}
         </div>

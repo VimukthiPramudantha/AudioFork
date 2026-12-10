@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { AudioDevice, AppSession } from "../../types/audio";
+import { handleVolumeWheel } from "../../utils/volumeWheel";
 
 interface AudioInputSectionProps {
   captureDevices: AudioDevice[];
@@ -172,6 +173,11 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
                   onChange={(e) =>
                     onDeviceVolumeChange(defaultInput.id, parseFloat(e.target.value))
                   }
+                  onWheel={(e) =>
+                    handleVolumeWheel(e, defVol, (next) =>
+                      onDeviceVolumeChange(defaultInput.id, next)
+                    )
+                  }
                 />
               </div>
             </div>
@@ -337,6 +343,9 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
                   className="green-thumb"
                   style={{ flex: 1, background: sliderBg(vol, "#006b27") }}
                   onChange={(e) => onAppVolumeChange(session.pid, parseFloat(e.target.value))}
+                  onWheel={(e) =>
+                    handleVolumeWheel(e, vol, (next) => onAppVolumeChange(session.pid, next))
+                  }
                 />
                 <span className="vol-pct">{session.isMuted ? "Muted" : `${pct}%`}</span>
               </div>
