@@ -8,6 +8,10 @@ interface TopBarProps {
   onOpenEqualizer: () => void;
   showAllDevices: boolean;
   onToggleShowAll: () => void;
+  updateAvailable?: boolean;
+  latestVersion?: string | null;
+  isUpdating?: boolean;
+  onInstallUpdate?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -18,6 +22,10 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenEqualizer,
   showAllDevices,
   onToggleShowAll,
+  updateAvailable,
+  latestVersion,
+  isUpdating,
+  onInstallUpdate,
 }) => {
   return (
     <header className="topbar">
@@ -77,6 +85,30 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <span className="material-symbols-outlined">tune</span>
         </button>
+
+        {/* One-tap Update */}
+        {updateAvailable && (
+          <button
+            className="btn-set-default"
+            onClick={onInstallUpdate}
+            disabled={isUpdating}
+            title={`Download and install v${latestVersion}`}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+              padding: "5px 10px",
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: isUpdating ? "wait" : "pointer",
+            }}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: 15 }}>
+              {isUpdating ? "downloading" : "system_update"}
+            </span>
+            {isUpdating ? "Updating..." : `Update v${latestVersion}`}
+          </button>
+        )}
       </div>
     </header>
   );

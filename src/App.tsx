@@ -17,6 +17,7 @@ import { SettingsModal }          from "./components/modals/SettingsModal";
 
 import { useAudioData } from "./hooks/useAudioData";
 import { useAppDrag }   from "./hooks/useAppDrag";
+import { useAppUpdate } from "./hooks/useAppUpdate";
 
 export type NavTab = "all" | "sounds" | "mic" | "apps";
 
@@ -81,6 +82,9 @@ function App() {
   const { draggingSession, dragPos, hoveredDeviceId, handleStartAppDrag } =
     useAppDrag(handleRoute);
 
+  const { updateAvailable, latestVersion, isUpdating, installUpdate } =
+    useAppUpdate();
+
   const displayedSessions = useMemo(() => {
     if (activeTab === "mic") return [];
     return effectiveSessions;
@@ -134,6 +138,10 @@ function App() {
           onOpenEqualizer={() => setShowEqualizer(true)}
           showAllDevices={showAllDevices}
           onToggleShowAll={() => setShowAllDevices((p) => !p)}
+          updateAvailable={updateAvailable}
+          latestVersion={latestVersion}
+          isUpdating={isUpdating}
+          onInstallUpdate={installUpdate}
         />
 
         <div className="main-scroll">
