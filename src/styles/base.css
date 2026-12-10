@@ -716,8 +716,10 @@ body {
   box-sizing: border-box;
   font-family: Arial, Helvetica, sans-serif;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   align-items: center;
+  transform: scale(0.62);
+  transform-origin: right center;
 }
 
 .update-dl-label {
@@ -918,5 +920,32 @@ body {
     opacity: 1;
     visibility: visible;
     right: 56px;
+  }
+}
+
+.update-dl-label.update-dl-no-update {
+  border-color: rgb(239, 68, 68);
+  animation: update-dl-shake 0.45s ease;
+}
+
+.update-dl-label.update-dl-no-update .update-dl-circle {
+  background-color: rgb(239, 68, 68);
+}
+
+@keyframes update-dl-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
   }
 }
