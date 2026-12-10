@@ -21,7 +21,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const [noUpdateShake, setNoUpdateShake] = useState(false);
 
-  const handleUpdateClick = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUpdateClick = (e: React.MouseEvent<HTMLLabelElement>) => {
     if (!updateAvailable) {
       e.preventDefault();
       setNoUpdateShake(false);
@@ -29,8 +29,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setTimeout(() => setNoUpdateShake(false), 600);
       return;
     }
-    if (!isUpdating) {
-      onInstallUpdate();
+    if (isUpdating) {
+      e.preventDefault();
     }
   };
   return (
@@ -119,12 +119,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           <div className="update-dl-container">
-            <label className={`update-dl-label${noUpdateShake ? " update-dl-no-update" : ""}`}>
+            <label
+              className={`update-dl-label${noUpdateShake ? " update-dl-no-update" : ""}`}
+              onClick={handleUpdateClick}
+            >
               <input
                 type="checkbox"
                 className="update-dl-input"
-                checked={updateAvailable && isUpdating}
-                onChange={handleUpdateClick}
+                checked={Boolean(updateAvailable && isUpdating)}
+                onChange={() => {
+                  if (updateAvailable && !isUpdating) {
+                    onInstallUpdate();
+                  }
+                }}
               />
               <span className="update-dl-circle">
                 <svg
