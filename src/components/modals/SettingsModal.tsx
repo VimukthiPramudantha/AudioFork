@@ -3,12 +3,20 @@ import React from "react";
 interface SettingsModalProps {
   darkMode: boolean;
   onToggleDarkMode: (dark: boolean) => void;
+  updateAvailable: boolean;
+  latestVersion: string | null;
+  isUpdating: boolean;
+  onInstallUpdate: () => void;
   onClose: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   darkMode,
   onToggleDarkMode,
+  updateAvailable,
+  latestVersion,
+  isUpdating,
+  onInstallUpdate,
   onClose,
 }) => {
   return (
@@ -73,6 +81,50 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </svg>
           </div>
         </div>
+
+        {updateAvailable && (
+          <div className="settings-row" style={{ marginTop: 12 }}>
+            <div>
+              <div className="settings-row-title">App Update</div>
+              <div className="settings-row-sub">
+                Version v{latestVersion} is available
+              </div>
+            </div>
+
+            <div className="update-dl-container">
+              <label className="update-dl-label">
+                <input
+                  type="checkbox"
+                  className="update-dl-input"
+                  checked={isUpdating}
+                  onChange={() => {
+                    if (!isUpdating) onInstallUpdate();
+                  }}
+                />
+                <span className="update-dl-circle">
+                  <svg
+                    className="update-dl-icon"
+                    aria-hidden="true"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke="currentColor"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="1.5"
+                      d="M12 19V5m0 14-4-4m4 4 4-4"
+                    />
+                  </svg>
+                  <div className="update-dl-square" />
+                </span>
+                <p className="update-dl-title">Download</p>
+                <p className="update-dl-title">Open</p>
+              </label>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

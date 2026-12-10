@@ -138,10 +138,6 @@ function App() {
           onOpenEqualizer={() => setShowEqualizer(true)}
           showAllDevices={showAllDevices}
           onToggleShowAll={() => setShowAllDevices((p) => !p)}
-          updateAvailable={updateAvailable}
-          latestVersion={latestVersion}
-          isUpdating={isUpdating}
-          onInstallUpdate={installUpdate}
         />
 
         <div className="main-scroll">
@@ -255,6 +251,10 @@ function App() {
         <SettingsModal
           darkMode={darkMode}
           onToggleDarkMode={setDarkMode}
+          updateAvailable={updateAvailable}
+          latestVersion={latestVersion}
+          isUpdating={isUpdating}
+          onInstallUpdate={installUpdate}
           onClose={() => setShowSettings(false)}
         />
       )}

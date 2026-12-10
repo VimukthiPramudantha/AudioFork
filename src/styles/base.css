@@ -708,3 +708,215 @@ body {
 .view-toggle button.active .material-symbols-outlined {
   color: var(--primary);
 }
+
+/* ── Update Download Button (Uiverse.io by nazar-gavrylyk) ── */
+.update-dl-container {
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  font-family: Arial, Helvetica, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.update-dl-label {
+  background-color: transparent;
+  border: 2px solid rgb(91, 91, 240);
+  display: flex;
+  align-items: center;
+  border-radius: 50px;
+  width: 160px;
+  cursor: pointer;
+  transition: all 0.4s ease;
+  padding: 5px;
+  position: relative;
+}
+
+.update-dl-label::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: var(--text);
+  width: 8px;
+  height: 8px;
+  transition: all 0.4s ease;
+  border-radius: 100%;
+  margin: auto;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.update-dl-label .update-dl-input {
+  display: none;
+}
+
+.update-dl-label .update-dl-title {
+  font-size: 17px;
+  color: var(--text);
+  margin: 0;
+  transition: all 0.4s ease;
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  text-align: center;
+}
+
+.update-dl-label .update-dl-title:last-child {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.update-dl-label .update-dl-circle {
+  height: 45px;
+  width: 45px;
+  border-radius: 50%;
+  background-color: rgb(91, 91, 240);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.4s ease;
+  position: relative;
+  box-shadow: 0 0 0 0 rgb(255, 255, 255);
+  overflow: hidden;
+}
+
+.update-dl-label .update-dl-circle .update-dl-icon {
+  color: #fff;
+  width: 30px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  transition: all 0.4s ease;
+}
+
+.update-dl-label .update-dl-circle .update-dl-square {
+  aspect-ratio: 1;
+  width: 15px;
+  border-radius: 2px;
+  background-color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  transition: all 0.4s ease;
+}
+
+.update-dl-label .update-dl-circle::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  background-color: #3333a8;
+  width: 100%;
+  height: 0;
+  transition: all 0.4s ease;
+}
+
+.update-dl-label:has(.update-dl-input:checked) {
+  width: 57px;
+  animation: update-dl-installed 0.4s ease 3.5s forwards;
+}
+
+.update-dl-label:has(.update-dl-input:checked)::before {
+  animation: update-dl-rotate 3s ease-in-out 0.4s forwards;
+}
+
+.update-dl-label .update-dl-input:checked + .update-dl-circle {
+  animation:
+    update-dl-pulse 1s forwards,
+    update-dl-circleDelete 0.2s ease 3.5s forwards;
+  rotate: 180deg;
+}
+
+.update-dl-label .update-dl-input:checked + .update-dl-circle::before {
+  animation: update-dl-installing 3s ease-in-out forwards;
+}
+
+.update-dl-label .update-dl-input:checked + .update-dl-circle .update-dl-icon {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.update-dl-label .update-dl-input:checked ~ .update-dl-circle .update-dl-square {
+  opacity: 1;
+  visibility: visible;
+}
+
+.update-dl-label .update-dl-input:checked ~ .update-dl-title {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.update-dl-label .update-dl-input:checked ~ .update-dl-title:last-child {
+  animation: update-dl-showInstalledMessage 0.4s ease 3.5s forwards;
+}
+
+@keyframes update-dl-pulse {
+  0% {
+    scale: 0.95;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+  }
+  70% {
+    scale: 1;
+    box-shadow: 0 0 0 16px rgba(255, 255, 255, 0);
+  }
+  100% {
+    scale: 0.95;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+}
+
+@keyframes update-dl-installing {
+  from {
+    height: 0;
+  }
+  to {
+    height: 100%;
+  }
+}
+
+@keyframes update-dl-rotate {
+  0% {
+    transform: rotate(-90deg) translate(27px) rotate(0);
+    opacity: 1;
+    visibility: visible;
+  }
+  99% {
+    transform: rotate(270deg) translate(27px) rotate(270deg);
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes update-dl-installed {
+  100% {
+    width: 150px;
+    border-color: rgb(35, 174, 35);
+  }
+}
+
+@keyframes update-dl-circleDelete {
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes update-dl-showInstalledMessage {
+  100% {
+    opacity: 1;
+    visibility: visible;
+    right: 56px;
+  }
+}
