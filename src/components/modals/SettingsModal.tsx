@@ -104,6 +104,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ? `Version v${latestVersion} is available`
                 : "You are on the latest version"}
             </div>
+            {noUpdateShake && (
+              <div
+                style={{
+                  fontSize: 11,
+                  color: "rgb(239, 68, 68)",
+                  marginTop: 4,
+                  fontWeight: 600,
+                }}
+              >
+                Already up to date
+              </div>
+            )}
           </div>
 
           <div className="update-dl-container">
