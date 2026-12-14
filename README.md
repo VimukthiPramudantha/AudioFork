@@ -7,7 +7,7 @@
 A lightweight Windows desktop audio router built with **Tauri v2**, **React**, **TypeScript**, and **Rust (Windows WASAPI)**.
 
 [![GitHub all releases](https://img.shields.io/github/downloads/VimukthiPramudantha/audiofork/total?label=all%20time%20downloads&style=for-the-badge)](https://github.com/VimukthiPramudantha/audiofork/releases)
-[![GitHub release (latest by date)](https://img.shieldsields.io/github/downloads/VimukthiPramudantha/audiofork/latest/total?label=latest%20downloads&style=for-the-badge)](https://github.com/VimukthiPramudantha/audiofork/releases/latest)
+[![GitHub release (latest by date)](https://img.shields.io/github/downloads/VimukthiPramudantha/audiofork/latest/total?label=latest%20downloads&style=for-the-badge)](https://github.com/VimukthiPramudantha/audiofork/releases/latest)
 [![GitHub release](https://img.shields.io/github/v/release/VimukthiPramudantha/audiofork?label=latest%20version&style=for-the-badge)](https://github.com/VimukthiPramudantha/audiofork/releases/latest)
 
 [![GitHub license](https://img.shields.io/github/license/VimukthiPramudantha/audiofork?style=for-the-badge)](https://github.com/VimukthiPramudantha/audiofork/blob/main/LICENSE)
