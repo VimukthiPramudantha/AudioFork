@@ -1,8 +1,28 @@
+<div align="center">
+
 # AudioFork
 
-**AudioFork** is a lightweight Windows desktop audio router built with **Tauri v2**, **React**, **TypeScript**, and **Windows WASAPI**. It lets you route individual running applications to any playback device in real time, control per-app and master volumes, monitor live microphone input levels, and keep everything running quietly in the system tray.
+### Every app, its own output.
+
+A lightweight Windows desktop audio router built with **Tauri v2**, **React**, **TypeScript**, and **Rust (Windows WASAPI)**.
+
+[![GitHub all releases](https://img.shields.io/github/downloads/VimukthiPramudantha/audiofork/total?label=all%20time%20downloads&style=for-the-badge)](https://github.com/VimukthiPramudantha/audiofork/releases)
+[![GitHub release (latest by date)](https://img.shieldsields.io/github/downloads/VimukthiPramudantha/audiofork/latest/total?label=latest%20downloads&style=for-the-badge)](https://github.com/VimukthiPramudantha/audiofork/releases/latest)
+[![GitHub release](https://img.shields.io/github/v/release/VimukthiPramudantha/audiofork?label=latest%20version&style=for-the-badge)](https://github.com/VimukthiPramudantha/audiofork/releases/latest)
+
+[![GitHub license](https://img.shields.io/github/license/VimukthiPramudantha/audiofork?style=for-the-badge)](https://github.com/VimukthiPramudantha/audiofork/blob/main/LICENSE)
+[![GitHub issues](https://img.shields.io/github/issues/VimukthiPramudantha/audiofork?style=for-the-badge)](https://github.com/VimukthiPramudantha/audiofork/issues)
+[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/VimukthiPramudantha/audiofork/build.yml?branch=main&style=for-the-badge)](https://github.com/VimukthiPramudantha/audiofork/actions)
+
+[Download](https://github.com/VimukthiPramudantha/audiofork/releases/latest) • [Features](#features) • [Installation](#installation) • [Build Guide](#building-from-source) • [Contributing](CONTRIBUTING.md) • [Security](SECURITY.md)
+
+<br />
 
 ![AudioFork Dashboard](Design/HomePage.jpg)
+
+</div>
+
+**AudioFork** lets you route individual running applications to any playback device in real time—such as keeping music on your speakers while taking calls on your headphones—control per-app and master volumes, monitor live microphone input levels, and keep everything running quietly in the system tray.
 
 ---
 
@@ -38,23 +58,24 @@
 - **Matrix & Node Graph Views**: Switch between the interactive **Matrix** dashboard and a read-only **Node Graph** overview.
 - **Per-App & Master Controls**: Adjust individual app volumes, mute/unmute single apps or all apps at once, and set default playback/capture devices.
 - **Live Microphone Peak Meter**: Real-time input signal peak meter with dBFS readout, hardware preamp gain slider, and per-app mic level monitoring.
+- **One-Tap In-App Updater**: Automatically checks GitHub Releases and downloads/installs updates from **Settings → App Update**.
 - **Glassmorphism & Dark Mode**: Frosted glass UI with Light/Dark theme switching synced to the native Windows title bar.
-- **Low-Memory System Tray Mode**: Closing the window sends AudioFork to the taskbar tray and unloads the WebView2 frontend to free ~130 MB of RAM.
+- **Low-Memory System Tray Mode**: Closing the window sends AudioFork to the taskbar tray and unloads the WebView2 frontend to free approximately 130 MB of RAM.
 
 ---
 
 ## System Requirements
 
-- **OS**: Windows 10 or Windows 11 (64-bit / `x64`)
+- **OS**: Windows 10 (1803 / RS4 or later) or Windows 11 (64-bit / `x64`)
 - **Runtime**: Microsoft Edge WebView2 Runtime (pre-installed on Windows 11 and most Windows 10 systems)
 
 ---
 
 ## Installation
 
-1. Go to the [Releases](../../releases) page and download one of the Windows installers:
-   - **`audiofork_setup.exe`** *(Recommended)* — NSIS installer with guided setup.
-   - **`audiofork_0.1.0_x64_en-US.msi`** — Standard Windows Installer package.
+1. Go to the [Releases](https://github.com/VimukthiPramudantha/audiofork/releases/latest) page and download one of the Windows installers:
+   - **`AudioFork-setup.exe`** *(Recommended)* — NSIS installer with guided setup.
+   - **`audiofork_0.1.1_x64_en-US.msi`** — Standard Windows Installer package.
 2. Run the installer. If Windows SmartScreen appears, click **More info → Run anyway**.
 3. Launch **AudioFork** from the Start Menu or Desktop shortcut.
 
@@ -66,7 +87,7 @@
 - **Sidebar** (collapsed by default): Click the dock icon (`dock_to_left`) in the top-left of the Top Bar to expand or collapse the sidebar.
   - **Routing**: Switch between **All Devices**, **Sounds** (outputs + apps), **Microphone** (inputs), and **App Sessions**.
   - **View**: Switch between **Matrix** (interactive controls) and **Node Graph** (read-only visual map).
-  - **Settings**: Opens the Settings modal (Dark Mode toggle).
+  - **Settings**: Opens the Settings modal (Dark Mode toggle and App Update).
 - **Top Bar**:
   - **Search**: Filter apps and devices in real time by name or process.
   - **Active Only / All Devices**: Toggle between currently connected/active devices and all devices saved on your PC (including disconnected/offline ones).
@@ -81,13 +102,13 @@
 5. To reset all apps back to your Windows default playback device, click **Reset All Matrix Links** in the bottom status bar.
 
 ### 3. Volume, Mute & Filtering
-- **Per-App Volume**: Drag the slider on any app card (`0%`–`100%`) or click the speaker icon to mute/unmute that app.
+- **Per-App Volume**: Drag the slider on any app card (`0%`–`100%`), scroll your mouse wheel over the slider or row, or click the speaker icon to mute/unmute that app.
 - **Mute All**: Click the **Mute All** (`volume_off`) button in the **Active Apps** header to mute or unmute all visible apps at once.
 - **Filter Playing Apps**: Click the **Filter** (`filter_list`) button in the **Active Apps** header to show only apps currently playing audio (`Active` state).
 - **Stack / Expand**: Click **Stack** in the **Active Apps** or **Audio Output Endpoints** header to collapse cards into a compact deck, or **Expand** to view all cards.
 
 ### 4. Managing Output Devices
-- **Master Volume & Mute**: Use the **Master** slider and speaker button on each device card to control the device's system volume.
+- **Master Volume & Mute**: Use the **Master** slider (or mouse wheel) and speaker button on each device card to control the device's system volume.
 - **Set Default**: Click **Set Default** on any non-default active device to make it the Windows default playback device.
 - **Remove Offline Devices**:
   1. Switch the Top Bar toggle to **All Devices** to view disconnected/offline devices.
@@ -127,9 +148,9 @@
 
 ## Tech Stack
 
-- **Frontend**: React 18, TypeScript, Vite, `react-hot-toast`, Material Symbols Outlined
+- **Frontend**: React 19, TypeScript, Vite, `react-hot-toast`, Material Symbols Outlined
 - **Desktop Shell**: Tauri v2 (`tray-icon`, `tauri-plugin-opener`)
-- **Backend (Windows)**: Rust, `windows` crate (WASAPI `IMMDeviceEnumerator`, `IAudioSessionManager2`, `IAudioEndpointVolume`, and undocumented `IPolicyConfig` for per-app endpoint routing)
+- **Backend (Windows)**: Rust, `windows` crate (WASAPI `IMMDeviceEnumerator`, `IAudioSessionManager2`, `IAudioEndpointVolume`, and undocumented `IPolicyConfig` / `AudioPolicyConfig` for per-app endpoint routing)
 
 ---
 
@@ -137,37 +158,70 @@
 
 ```text
 AudioFork/
-├── .github/workflows/
-│   └── build.yml               # Windows CI build & tag-based GitHub Release
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   ├── PULL_REQUEST_TEMPLATE/
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── workflows/
+│       ├── build.yml           # Windows build & tag-based GitHub Release
+│       └── ci.yml              # Continuous integration workflow
+├── .vscode/
+│   └── extensions.json
 ├── Design/
 │   └── HomePage.jpg            # Dashboard preview image
 ├── public/
-│   └── icon.svg                # Web favicon
+│   ├── icon.svg                # Web favicon
+│   ├── tauri.svg
+│   └── vite.svg
 ├── src/
+│   ├── assets/                 # Logos and bundled static assets
 │   ├── components/
-│   │   ├── apps/               # ActiveAppsSection & app session components
-│   │   ├── devices/            # OutputEndpointsSection & AudioInputSection
-│   │   ├── layout/             # Sidebar, TopBar, BottomStatusBar
-│   │   ├── routing/            # ConnectionLinesOverlay & NodeGraphView
-│   │   └── ui/                 # Shared UI icons & menu helpers
+│   │   ├── apps/               # Active app sections and app session cards
+│   │   ├── devices/            # Input and output endpoint components
+│   │   ├── layout/             # Sidebar, top bar and bottom status bar
+│   │   ├── modals/             # Equalizer and settings modals
+│   │   ├── routing/            # Connection lines and node graph views
+│   │   └── ui/                 # Shared audio icons and menu components
+│   ├── hooks/                  # App, audio, drag and updater hooks
 │   ├── services/
 │   │   └── audioApi.ts         # Tauri invoke wrappers
 │   ├── styles/
-│   │   ├── base.css            # Tokens, dark mode, shell, sidebar, topbar
-│   │   ├── routing.css         # App cards, endpoints, node graph, snake lines
-│   │   └── input-and-modals.css# Mic meter, status bar, modals, gooey toggle
+│   │   ├── base.css            # Tokens, dark mode, shell and layout
+│   │   ├── routing.css         # Cards, endpoints, node graph and connections
+│   │   └── input-and-modals.css# Microphone, status bar and modal styles
 │   ├── types/
-│   │   └── audio.ts            # AudioDevice & AppSession interfaces
-│   ├── App.tsx                 # Main application state & layout
-│   └── App.css                 # Modular CSS entry point
-└── src-tauri/
-    ├── icons/                  # App & installer icons (.png, .ico)
-    ├── src/
-    │   ├── audio/              # devices.rs, sessions.rs, router.rs, policy_config.rs
-    │   ├── commands.rs         # Async Tauri commands (spawn_blocking)
-    │   ├── lib.rs              # Tray icon, window lifecycle & Tauri builder
-    │   └── models.rs           # Rust/Serde models
-    └── tauri.conf.json         # Window, bundle & NSIS installer config
+│   │   └── audio.ts            # AudioDevice and AppSession interfaces
+│   ├── utils/
+│   │   └── volumeWheel.ts      # Shared volume wheel behavior
+│   ├── App.tsx                 # Main application state and layout
+│   ├── App.css                 # Application CSS entry point
+│   ├── main.tsx                # React entry point
+│   └── vite-env.d.ts
+├── src-tauri/
+│   ├── capabilities/
+│   │   └── default.json        # Tauri capability permissions
+│   ├── icons/                  # App and installer icons
+│   ├── src/
+│   │   ├── audio/              # WASAPI devices, routing, sessions and policy config
+│   │   ├── commands.rs         # Tauri commands
+│   │   ├── lib.rs              # Tray icon, lifecycle and Tauri builder
+│   │   ├── main.rs             # Desktop entry point
+│   │   └── models.rs           # Rust/Serde models
+│   ├── build.rs
+│   ├── Cargo.toml
+│   ├── Cargo.lock
+│   └── tauri.conf.json         # Window, bundle and installer configuration
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── README.md
+├── SECURITY.md
+├── index.html
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+├── tsconfig.node.json
+└── vite.config.ts
 ```
 
 ---
@@ -175,18 +229,20 @@ AudioFork/
 ## CI/CD & Releases
 
 - Every push or pull request to `main` / `master` runs [.github/workflows/build.yml](.github/workflows/build.yml) on `windows-latest` to build and upload the `.msi` and `.exe` installers as workflow artifacts.
-- Pushing a version tag (e.g. `git tag v0.1.0 && git push origin v0.1.0`) automatically creates a **GitHub Release** with generated release notes and attaches both Windows installers.
+- Pushing a version tag (for example, `git tag v0.1.1 && git push origin v0.1.1`) automatically creates a **GitHub Release** with generated release notes and attaches both Windows installers.
 
 ---
 
 ## Building from Source
 
 ### Prerequisites
+
 - [Node.js](https://nodejs.org/) (v20+)
 - [Rust](https://www.rust-lang.org/tools/install) (stable toolchain)
 - Windows 10/11 SDK & MSVC Build Tools
 
 ### Commands
+
 ```bash
 # Install dependencies
 npm ci
@@ -202,7 +258,7 @@ npm run tauri build
 
 ## Contributing
 
-Contributions, bug reports, and feature requests are welcome!
+Contributions, bug reports, and feature requests are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions and guidelines.
 
 1. Fork the repository.
 2. Create a feature branch (`git checkout -b feat/my-feature`).
@@ -212,4 +268,4 @@ Contributions, bug reports, and feature requests are welcome!
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details (if present).
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
