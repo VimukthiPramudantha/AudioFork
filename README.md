@@ -266,6 +266,12 @@ Contributions, bug reports, and feature requests are welcome! See [CONTRIBUTING.
 
 ---
 
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=VimukthiPramudantha/AudioFork&type=Date)](https://star-history.com/#VimukthiPramudantha/AudioFork&Date)
+
+---
+
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
