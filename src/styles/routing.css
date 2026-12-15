@@ -137,6 +137,8 @@
   pointer-events: none;
   z-index: 15;
   overflow: visible;
+  will-change: transform;
+  transform: translateZ(0);
 }
 .connection-snake-line {
   stroke: var(--primary);
@@ -144,10 +146,19 @@
   stroke-dasharray: 4 5;
   stroke-linecap: round;
   opacity: 0.7;
+  animation: snake-flow 1.2s steps(12, end) infinite;
 }
 .connection-dot {
   fill: var(--primary);
   opacity: 0.85;
+}
+@keyframes snake-flow {
+  from {
+    stroke-dashoffset: 18;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .node-graph-canvas {
