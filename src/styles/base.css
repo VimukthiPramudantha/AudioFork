@@ -644,6 +644,7 @@ body {
   height: 6px;
   border-radius: 50%;
   background: var(--green);
+  will-change: opacity;
   animation: live-pulse 1.4s ease-in-out infinite;
 }
 @keyframes live-pulse {

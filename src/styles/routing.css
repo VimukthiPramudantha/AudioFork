@@ -144,19 +144,10 @@
   stroke-dasharray: 4 5;
   stroke-linecap: round;
   opacity: 0.7;
-  animation: snake-flow 1.2s linear infinite;
 }
 .connection-dot {
   fill: var(--primary);
   opacity: 0.85;
-}
-@keyframes snake-flow {
-  from {
-    stroke-dashoffset: 18;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 
 .node-graph-canvas {
@@ -406,6 +397,7 @@
   width: 3px;
   border-radius: 9999px;
   background: var(--primary);
+  will-change: transform, opacity;
   animation: vu-bar 0.9s ease-in-out infinite alternate;
 }
 .vu-mini span:nth-child(1) {

@@ -43,8 +43,12 @@ export function useAudioData(showAllDevices: boolean, searchQuery: string) {
         getAppSessions(),
       ]);
       setPollLatencyMs(Math.round(performance.now() - t0));
-      setDevices(fetchedDevices);
-      setSessions(fetchedSessions);
+      setDevices((prev) =>
+        JSON.stringify(prev) === JSON.stringify(fetchedDevices) ? prev : fetchedDevices
+      );
+      setSessions((prev) =>
+        JSON.stringify(prev) === JSON.stringify(fetchedSessions) ? prev : fetchedSessions
+      );
     } catch (err) {
       console.error("Error refreshing audio data:", err);
     } finally {
@@ -54,7 +58,8 @@ export function useAudioData(showAllDevices: boolean, searchQuery: string) {
 
   useEffect(() => {
     refreshAudioData();
-    const interval = setInterval(async () => {
+    const poll = async () => {
+      if (document.hidden) return;
       const t0 = performance.now();
       try {
         const [fetchedDevices, fetchedSessions] = await Promise.all([
@@ -62,13 +67,25 @@ export function useAudioData(showAllDevices: boolean, searchQuery: string) {
           getAppSessions(),
         ]);
         setPollLatencyMs(Math.round(performance.now() - t0));
-        setDevices(fetchedDevices);
-        setSessions(fetchedSessions);
+        setDevices((prev) =>
+          JSON.stringify(prev) === JSON.stringify(fetchedDevices) ? prev : fetchedDevices
+        );
+        setSessions((prev) =>
+          JSON.stringify(prev) === JSON.stringify(fetchedSessions) ? prev : fetchedSessions
+        );
       } catch (err) {
         console.error("Auto-refresh failed:", err);
       }
-    }, 2000);
-    return () => clearInterval(interval);
+    };
+    const interval = setInterval(poll, 2000);
+    const onVisibilityChange = () => {
+      if (!document.hidden) poll();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [refreshAudioData]);
 
   const handleSetDefault = async (deviceId: string) => {

@@ -27,7 +27,9 @@ export const ConnectionLinesOverlay: React.FC<ConnectionLinesOverlayProps> = ({
     if (!container) return;
 
     const cRect = container.getBoundingClientRect();
-    setSize({ w: cRect.width, h: cRect.height });
+    const nextW = Math.round(cRect.width);
+    const nextH = Math.round(cRect.height);
+    setSize((prev) => (prev.w === nextW && prev.h === nextH ? prev : { w: nextW, h: nextH }));
 
     const nextLines: LinePath[] = [];
     for (const s of sessions) {
@@ -58,7 +60,19 @@ export const ConnectionLinesOverlay: React.FC<ConnectionLinesOverlayProps> = ({
 
       nextLines.push({ pid: s.pid, d, x1, y1, x2, y2 });
     }
-    setLines(nextLines);
+    setLines((prev) => {
+      if (
+        prev.length === nextLines.length &&
+        prev.every(
+          (p, i) =>
+            p.pid === nextLines[i].pid &&
+            p.d === nextLines[i].d
+        )
+      ) {
+        return prev;
+      }
+      return nextLines;
+    });
   }, [containerRef, sessions]);
 
   useEffect(() => {
@@ -66,15 +80,20 @@ export const ConnectionLinesOverlay: React.FC<ConnectionLinesOverlayProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    const ro = new ResizeObserver(() => computeLines());
+    let scheduledRaf = 0;
+    const scheduleCompute = () => {
+      if (scheduledRaf) return;
+      scheduledRaf = requestAnimationFrame(() => {
+        scheduledRaf = 0;
+        computeLines();
+      });
+    };
+
+    const ro = new ResizeObserver(scheduleCompute);
     ro.observe(container);
 
-    const mo = new MutationObserver(() => computeLines());
-    mo.observe(container, { childList: true, subtree: true });
-
-    const onTransitionEnd = () => computeLines();
-    container.addEventListener("transitionend", onTransitionEnd);
-    window.addEventListener("resize", computeLines);
+    container.addEventListener("transitionend", scheduleCompute);
+    window.addEventListener("resize", scheduleCompute);
 
     let rafId = 0;
     const start = performance.now();
@@ -88,10 +107,10 @@ export const ConnectionLinesOverlay: React.FC<ConnectionLinesOverlayProps> = ({
 
     return () => {
       cancelAnimationFrame(rafId);
+      if (scheduledRaf) cancelAnimationFrame(scheduledRaf);
       ro.disconnect();
-      mo.disconnect();
-      container.removeEventListener("transitionend", onTransitionEnd);
-      window.removeEventListener("resize", computeLines);
+      container.removeEventListener("transitionend", scheduleCompute);
+      window.removeEventListener("resize", scheduleCompute);
     };
   }, [computeLines, containerRef]);
 
