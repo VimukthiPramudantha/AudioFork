@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1",
+  "owner": "VimukthiPramudantha",
+  "repo": "AudioFork",
+  "visibility": "public",
+  "generatedAt": "2026-12-17T09:05:12.227Z",
+  "stats": {
+    "total": 182,
+    "day": 0,
+    "week": 0,
+    "month": 0
+  },
+  "partial": {
+    "day": true,
+    "week": true,
+    "month": true
+  },
+  "snapshots": {
+    "windowDays": 45,
+    "count": 1,
+    "firstDate": "2026-12-17",
+    "lastDate": "2026-12-17",
+    "series": {
+      "2026-12-17": 182
+    }
+  },
+  "profile": {
+    "defaultMode": "daily",
+    "hourlyEnabled": false
+  }
+}
