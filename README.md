@@ -73,11 +73,14 @@ A lightweight Windows desktop audio router built with **Tauri v2**, **React**, *
 
 ## Installation
 
-1. Go to the [Releases](https://github.com/VimukthiPramudantha/audiofork/releases/latest) page and download one of the Windows installers:
+1. Go to the [Releases](https://github.com/VimukthiPramudantha/audiofork/releases/latest) page and download an installer or the portable build:
    - **`AudioFork-setup.exe`** *(Recommended)* — NSIS installer with guided setup.
    - **`audiofork_0.1.1_x64_en-US.msi`** — Standard Windows Installer package.
-2. Run the installer. If Windows SmartScreen appears, click **More info → Run anyway**.
-3. Launch **AudioFork** from the Start Menu or Desktop shortcut.
+   - **`AudioFork-portable-x64.zip`** — Extract the archive and run `audiofork.exe` directly.
+2. If you downloaded an installer, run it. If Windows SmartScreen appears, click **More info → Run anyway**.
+3. Launch **AudioFork** from the Start Menu or Desktop shortcut, or run `audiofork.exe` from the extracted portable folder.
+
+Portable users should update manually by replacing the executable or archive; the in-app updater targets the NSIS installer.
 
 ---
 
