@@ -1,5 +1,6 @@
 pub mod audio;
 pub mod commands;
+pub mod hotkeys;
 pub mod models;
 
 use commands::*;
@@ -67,12 +68,13 @@ async fn download_and_run_update(
 pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             let show_item = MenuItem::with_id(app, "show", "Show AudioFork", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
 
-            let mut tray_builder = TrayIconBuilder::new()
+            let mut tray_builder = TrayIconBuilder::with_id(hotkeys::TRAY_ID)
                 .menu(&menu)
                 .tooltip("AudioFork")
                 .on_menu_event(|app, event| match event.id.as_ref() {
@@ -96,6 +98,10 @@ pub fn run() {
             }
 
             tray_builder.build(app)?;
+
+            let saved_hotkeys = hotkeys::load_config(app.handle());
+            let _ = hotkeys::register_hotkeys(app.handle(), &saved_hotkeys);
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -108,15 +114,15 @@ pub fn run() {
             set_app_volume,
             set_app_mute,
             set_window_theme,
-            download_and_run_update
+            download_and_run_update,
+            hotkeys::get_hotkey_config,
+            hotkeys::save_hotkey_config
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
 
     app.run(|_app_handle, event| {
         if let RunEvent::ExitRequested { api, code, .. } = event {
-            // Keep backend + tray running when the main window is closed (code is None),
-            // but allow explicit app.exit(0) from the Quit tray menu item.
             if code.is_none() {
                 api.prevent_exit();
             }
