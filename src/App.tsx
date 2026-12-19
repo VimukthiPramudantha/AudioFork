@@ -19,6 +19,7 @@ import { useAudioData }      from "./hooks/useAudioData";
 import { useAppDrag }        from "./hooks/useAppDrag";
 import { useAppUpdate }      from "./hooks/useAppUpdate";
 import { useInAppShortcuts } from "./hooks/useInAppShortcuts";
+import { useGlobalHotkeys }  from "./hooks/useGlobalHotkeys";
 
 export type NavTab = "all" | "sounds" | "mic" | "apps";
 
@@ -86,6 +87,8 @@ function App() {
 
   const { updateAvailable, latestVersion, isUpdating, installUpdate } =
     useAppUpdate();
+
+  useGlobalHotkeys(refreshAudioData);
 
   useInAppShortcuts({
     activeTab,
