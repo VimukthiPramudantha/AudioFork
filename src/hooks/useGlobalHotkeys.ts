@@ -2,15 +2,36 @@ import { useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
 import toast from "react-hot-toast";
 
+export interface DeviceHotkey {
+  deviceId: string;
+  shortcut: string;
+}
+
+export interface AppRoute {
+  processName: string;
+  deviceId: string;
+}
+
+export interface RoutingPreset {
+  id: string;
+  name: string;
+  shortcut: string | null;
+  routes: AppRoute[];
+}
+
 export interface HotkeyConfig {
   micMuteShortcut: string | null;
+  micMuteTargets: string[];
   cycleOutputShortcut: string | null;
   routeAllToDefaultShortcut: string | null;
+  routeAllTargetDeviceId: string | null;
   favoriteOutputs: string[];
+  deviceHotkeys: DeviceHotkey[];
+  routingPresets: RoutingPreset[];
 }
 
 interface HotkeyActionEvent {
-  kind: "mic-mute" | "cycle-output" | "route-all" | "error";
+  kind: "mic-mute" | "cycle-output" | "route-all" | "preset" | "error";
   message: string;
   muted?: boolean | null;
   deviceName?: string | null;
@@ -39,6 +60,11 @@ export function useGlobalHotkeys(onRefresh?: () => void) {
       } else if (kind === "route-all") {
         toast(message, {
           icon: "🔀",
+          duration: 2200,
+        });
+      } else if (kind === "preset") {
+        toast(message, {
+          icon: "🎛️",
           duration: 2200,
         });
       }
