@@ -15,9 +15,11 @@ import { DragGhostBubble }        from "./components/routing/DragGhostBubble";
 import { EqualizerModal }         from "./components/modals/EqualizerModal";
 import { SettingsModal }          from "./components/modals/SettingsModal";
 
-import { useAudioData } from "./hooks/useAudioData";
-import { useAppDrag }   from "./hooks/useAppDrag";
-import { useAppUpdate } from "./hooks/useAppUpdate";
+import { useAudioData }      from "./hooks/useAudioData";
+import { useAppDrag }        from "./hooks/useAppDrag";
+import { useAppUpdate }      from "./hooks/useAppUpdate";
+import { useInAppShortcuts } from "./hooks/useInAppShortcuts";
+import { useGlobalHotkeys }  from "./hooks/useGlobalHotkeys";
 
 export type NavTab = "all" | "sounds" | "mic" | "apps";
 
@@ -34,6 +36,7 @@ function App() {
     return localStorage.getItem("audiofork-theme") === "dark";
   });
   const topRowRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", darkMode ? "dark" : "light");
@@ -84,6 +87,31 @@ function App() {
 
   const { updateAvailable, latestVersion, isUpdating, installUpdate } =
     useAppUpdate();
+
+  useGlobalHotkeys(refreshAudioData);
+
+  useInAppShortcuts({
+    activeTab,
+    showSettings,
+    showEqualizer,
+    searchQuery,
+    onTabChange: setActiveTab,
+    onToggleViewMode: () =>
+      setViewMode((prev) => (prev === "matrix" ? "graph" : "matrix")),
+    onToggleSidebar: () => setSidebarCollapsed((prev) => !prev),
+    onFocusSearch: () => {
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
+    },
+    onClearSearch: () => setSearchQuery(""),
+    onRefresh: refreshAudioData,
+    onToggleEqualizer: () => setShowEqualizer((prev) => !prev),
+    onToggleSettings: () => setShowSettings((prev) => !prev),
+    onCloseModals: () => {
+      setShowSettings(false);
+      setShowEqualizer(false);
+    },
+  });
 
   const displayedSessions = useMemo(() => {
     if (activeTab === "mic") return [];
@@ -138,6 +166,7 @@ function App() {
           onOpenEqualizer={() => setShowEqualizer(true)}
           showAllDevices={showAllDevices}
           onToggleShowAll={() => setShowAllDevices((p) => !p)}
+          searchInputRef={searchInputRef}
         />
 
         <div className="main-scroll">
