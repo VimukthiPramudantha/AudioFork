@@ -8,6 +8,7 @@ interface TopBarProps {
   onOpenEqualizer: () => void;
   showAllDevices: boolean;
   onToggleShowAll: () => void;
+  searchInputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -18,6 +19,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenEqualizer,
   showAllDevices,
   onToggleShowAll,
+  searchInputRef,
 }) => {
   return (
     <header className="topbar">
@@ -35,6 +37,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="topbar-search">
           <span className="material-symbols-outlined">search</span>
           <input
+            ref={searchInputRef}
             type="text"
             placeholder="Search apps, devices..."
             value={searchQuery}
