@@ -205,24 +205,34 @@ function App() {
           ) : (
             <>
               {(activeTab === "all" || activeTab === "sounds" || activeTab === "apps") && (
-                <div className="top-row" ref={topRowRef}>
-                  {showOutputSection && (
+                <div
+                  className="top-row"
+                  ref={topRowRef}
+                  style={
+                    activeTab === "sounds" || activeTab === "apps"
+                      ? { gridTemplateColumns: "1fr" }
+                      : undefined
+                  }
+                >
+                  {showOutputSection && activeTab !== "sounds" && activeTab !== "apps" && (
                     <ConnectionLinesOverlay
                       containerRef={topRowRef}
                       sessions={displayedSessions}
                     />
                   )}
-                  <ActiveAppsSection
-                    sessions={displayedSessions}
-                    playbackDevices={renderDevices}
-                    onVolumeChange={handleVolumeChange}
-                    onToggleMute={handleToggleMute}
-                    onMuteAll={handleMuteAll}
-                    onStartDrag={handleStartAppDrag}
-                    draggingSession={draggingSession}
-                  />
+                  {activeTab !== "sounds" && (
+                    <ActiveAppsSection
+                      sessions={displayedSessions}
+                      playbackDevices={renderDevices}
+                      onVolumeChange={handleVolumeChange}
+                      onToggleMute={handleToggleMute}
+                      onMuteAll={handleMuteAll}
+                      onStartDrag={handleStartAppDrag}
+                      draggingSession={draggingSession}
+                    />
+                  )}
 
-                  {showOutputSection && (
+                  {showOutputSection && activeTab !== "apps" && (
                     <OutputEndpointsSection
                       devices={renderDevices}
                       sessions={effectiveSessions}

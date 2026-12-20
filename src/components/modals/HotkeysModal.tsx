@@ -100,10 +100,39 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
   const [recording, setRecording] = useState<RecordTarget>(null);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
   const [openSection, setOpenSection] = useState<"global" | "nav" | "actions" | null>("global");
 
   const toggleSection = (key: "global" | "nav" | "actions") =>
     setOpenSection((prev) => (prev === key ? null : key));
+
+  const currentSnapshot = JSON.stringify({
+    micMuteShortcut: micShortcut.trim() || null,
+    micMuteTargets: [...micTargets].sort(),
+    cycleOutputShortcut: outputShortcut.trim() || null,
+    routeAllToDefaultShortcut: routeAllShortcut.trim() || null,
+    routeAllTargetDeviceId: routeAllTargetId || null,
+    favoriteOutputs: [...favoriteOutputs].sort(),
+    deviceHotkeys: deviceHotkeys
+      .filter((d) => d.shortcut.trim())
+      .map((d) => ({ deviceId: d.deviceId, shortcut: d.shortcut.trim() })),
+    routingPresets: routingPresets.map((p) => ({
+      ...p,
+      shortcut: p.shortcut?.trim() || null,
+      routes: p.routes.filter((r) => r.processName.trim() && r.deviceId),
+    })),
+  });
+
+  const isDirty = savedSnapshot !== null && currentSnapshot !== savedSnapshot;
+
+  const handleCloseAttempt = () => {
+    if (isDirty) {
+      setOpenSection("global");
+      setFeedback({ type: "err", text: "You have unsaved changes. Please save before closing." });
+      return;
+    }
+    onClose();
+  };
 
   const navShortcuts = IN_APP_SHORTCUTS.filter((s) => s.category === "Navigation");
   const actionShortcuts = IN_APP_SHORTCUTS.filter((s) => s.category === "Actions");
@@ -111,14 +140,40 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
   useEffect(() => {
     invoke<HotkeyConfig>("get_hotkey_config")
       .then((cfg) => {
-        setMicShortcut(cfg.micMuteShortcut ?? "");
-        setMicTargets(cfg.micMuteTargets ?? []);
-        setOutputShortcut(cfg.cycleOutputShortcut ?? "");
-        setRouteAllShortcut(cfg.routeAllToDefaultShortcut ?? "");
-        setRouteAllTargetId(cfg.routeAllTargetDeviceId ?? "");
-        setFavoriteOutputs(cfg.favoriteOutputs ?? []);
-        setDeviceHotkeys(cfg.deviceHotkeys ?? []);
-        setRoutingPresets(cfg.routingPresets ?? []);
+        const ms = cfg.micMuteShortcut ?? "";
+        const mt = cfg.micMuteTargets ?? [];
+        const os = cfg.cycleOutputShortcut ?? "";
+        const rs = cfg.routeAllToDefaultShortcut ?? "";
+        const rt = cfg.routeAllTargetDeviceId ?? "";
+        const fo = cfg.favoriteOutputs ?? [];
+        const dh = cfg.deviceHotkeys ?? [];
+        const rp = cfg.routingPresets ?? [];
+        setMicShortcut(ms);
+        setMicTargets(mt);
+        setOutputShortcut(os);
+        setRouteAllShortcut(rs);
+        setRouteAllTargetId(rt);
+        setFavoriteOutputs(fo);
+        setDeviceHotkeys(dh);
+        setRoutingPresets(rp);
+        setSavedSnapshot(
+          JSON.stringify({
+            micMuteShortcut: ms.trim() || null,
+            micMuteTargets: [...mt].sort(),
+            cycleOutputShortcut: os.trim() || null,
+            routeAllToDefaultShortcut: rs.trim() || null,
+            routeAllTargetDeviceId: rt || null,
+            favoriteOutputs: [...fo].sort(),
+            deviceHotkeys: dh
+              .filter((d) => d.shortcut.trim())
+              .map((d) => ({ deviceId: d.deviceId, shortcut: d.shortcut.trim() })),
+            routingPresets: rp.map((p) => ({
+              ...p,
+              shortcut: p.shortcut?.trim() || null,
+              routes: p.routes.filter((r) => r.processName.trim() && r.deviceId),
+            })),
+          })
+        );
       })
       .catch(() => {});
 
@@ -277,6 +332,7 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
           })),
         } satisfies HotkeyConfig,
       });
+      setSavedSnapshot(currentSnapshot);
       setFeedback({ type: "ok", text: "Global hotkeys saved & registered." });
     } catch (err) {
       setFeedback({ type: "err", text: String(err) });
@@ -286,7 +342,7 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
   };
 
   return (
-    <div className="settings-backdrop" onClick={onClose}>
+    <div className="settings-backdrop" onClick={handleCloseAttempt}>
       <div
         className="settings-modal hotkeys-modal"
         onClick={(e) => e.stopPropagation()}
@@ -302,7 +358,11 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
             </span>
             <span className="settings-modal-title">HotKeys</span>
           </div>
-          <button className="icon-btn" onClick={onClose} title="Close">
+          <button
+            className="icon-btn"
+            onClick={handleCloseAttempt}
+            title={isDirty ? "Save changes before closing" : "Close"}
+          >
             <span className="material-symbols-outlined">close</span>
           </button>
         </div>
@@ -708,23 +768,56 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
 
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4 }}>
                 <button
+                  className="action_has has_saved"
+                  aria-label="save"
                   type="button"
                   onClick={handleSave}
                   disabled={saving}
+                  title={saving ? "Saving..." : "Save Global Hotkeys"}
                   style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    padding: "6px 14px",
-                    borderRadius: 7,
-                    border: "none",
-                    background: "var(--primary)",
-                    color: "#fff",
-                    cursor: saving ? "default" : "pointer",
                     opacity: saving ? 0.7 : 1,
+                    background: "transparent",
+                    color: isDirty ? "rgb(239, 68, 68)" : "rgb(16, 185, 129)",
+                    borderColor: isDirty ? "rgb(239, 68, 68)" : "rgb(16, 185, 129)",
                   }}
                 >
-                  {saving ? "Saving..." : "Save Global Hotkeys"}
+                  <svg
+                    aria-hidden="true"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    strokeWidth="2"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    fill="none"
+                  >
+                    <path
+                      d="m19,21H5c-1.1,0-2-.9-2-2V5c0-1.1.9-2,2-2h11l5,5v11c0,1.1-.9,2-2,2Z"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                      data-path="box"
+                    ></path>
+                    <path
+                      d="M7 3L7 8L15 8"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                      data-path="line-top"
+                    ></path>
+                    <path
+                      d="M17 20L17 13L7 13L7 20"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                      data-path="line-bottom"
+                    ></path>
+                  </svg>
                 </button>
+                {isDirty && !feedback && (
+                  <span style={{ fontSize: 12, color: "rgb(245, 158, 11)" }}>
+                    Unsaved changes
+                  </span>
+                )}
                 {feedback && (
                   <span
                     style={{
