@@ -39,7 +39,7 @@ jobs:
         run: npm run build
 
       - name: Build Tauri app
-        run: npm run tauri build
+        run: npm run tauri build -- --no-sign
         env:
           TAURI_CONFIG: '{"bundle":{"createUpdaterArtifacts":false}}'
 
