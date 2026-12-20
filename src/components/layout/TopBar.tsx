@@ -16,7 +16,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   searchQuery,
   onSearchChange,
   onRefresh,
-  onToggleSidebar,
   onOpenEqualizer,
   showAllDevices,
   onToggleShowAll,
