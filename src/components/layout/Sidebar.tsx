@@ -56,8 +56,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside className={`sb-shell${collapsed ? " is-closed" : " is-open"}`}>
-      {/* Floating Icon Rail (Always visible) */}
-      <div className="sb-rail" role="navigation" aria-label="Quick navigation">
+      <div className="sb-surface">
+        {/* Floating Icon Rail (Closed pill content) */}
+        <div className="sb-rail" role="navigation" aria-label="Quick navigation">
         <button
           type="button"
           className="sb-rail-btn sb-rail-toggle"
@@ -220,6 +221,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           </div>
         </div>
+      </div>
       </div>
     </aside>
   );
