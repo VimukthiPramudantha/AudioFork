@@ -58,6 +58,27 @@ pub async fn set_app_mute(pid: u32, mute: bool) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub async fn get_mic_sessions() -> Result<Vec<AppSession>, String> {
+    tauri::async_runtime::spawn_blocking(sessions::list_capture_sessions)
+        .await
+        .map_err(|e| format!("Task join error: {}", e))?
+}
+
+#[tauri::command]
+pub async fn set_mic_app_volume(pid: u32, volume: f32) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || sessions::set_capture_session_volume(pid, volume))
+        .await
+        .map_err(|e| format!("Task join error: {}", e))?
+}
+
+#[tauri::command]
+pub async fn set_mic_app_mute(pid: u32, mute: bool) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || sessions::set_capture_session_mute(pid, mute))
+        .await
+        .map_err(|e| format!("Task join error: {}", e))?
+}
+
+#[tauri::command]
 pub fn set_window_theme(window: tauri::WebviewWindow, dark: bool) -> Result<(), String> {
     let theme = if dark {
         Some(tauri::Theme::Dark)

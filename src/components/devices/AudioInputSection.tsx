@@ -1,6 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { AudioDevice, AppSession } from "../../types/audio";
 import { handleVolumeWheel } from "../../utils/volumeWheel";
+import {
+  getMicSessions,
+  setMicAppVolume,
+  setMicAppMute,
+} from "../../services/audioApi";
 
 interface AudioInputSectionProps {
   captureDevices: AudioDevice[];
@@ -27,18 +32,54 @@ function dbfsLabel(vol: number | undefined, muted?: boolean): string {
 
 export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
   captureDevices,
-  sessions,
+  sessions: _sessions,
   onSetDefaultInput,
   onDeviceVolumeChange,
   onDeviceToggleMute,
-  onAppVolumeChange,
-  onAppToggleMute,
+  onAppVolumeChange: _onAppVolumeChange,
+  onAppToggleMute: _onAppToggleMute,
 }) => {
   const defaultInput = captureDevices.find((d) => d.isDefault);
   const otherInputs  = captureDevices.filter((d) => !d.isDefault);
 
-  // All active sessions that are not system (pid > 0)
-  const activeMicApps = sessions.filter((s) => s.pid !== 0 && s.state === "Active");
+  // Real WASAPI eCapture (microphone) sessions, independent of playback sessions
+  const [micSessions, setMicSessions] = useState<AppSession[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const list = await getMicSessions();
+        if (!cancelled) setMicSessions(list);
+      } catch {
+        // Ignore transient COM/poll errors
+      }
+    };
+    poll();
+    const id = setInterval(poll, 1500);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, []);
+
+  const handleMicAppVolume = useCallback((pid: number, volume: number) => {
+    const clamped = Math.max(0, Math.min(1, volume));
+    setMicSessions((prev) =>
+      prev.map((s) => (s.pid === pid ? { ...s, volume: clamped } : s))
+    );
+    setMicAppVolume(pid, clamped).catch(() => {});
+  }, []);
+
+  const handleMicAppMute = useCallback((pid: number, currentMuted: boolean) => {
+    const nextMuted = !currentMuted;
+    setMicSessions((prev) =>
+      prev.map((s) => (s.pid === pid ? { ...s, isMuted: nextMuted } : s))
+    );
+    setMicAppMute(pid, nextMuted).catch(() => {});
+  }, []);
+
+  const activeMicApps = micSessions.filter((s) => s.pid !== 0 && s.state === "Active");
 
   const defVol = defaultInput?.volume ?? 0.75;
   const defPct = Math.round(defVol * 100);
@@ -330,7 +371,7 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
               <div className="vol-row">
                 <button
                   className={`mute-btn${session.isMuted ? " is-muted" : ""}`}
-                  onClick={() => onAppToggleMute(session.pid, session.isMuted)}
+                  onClick={() => handleMicAppMute(session.pid, session.isMuted)}
                 >
                   <span className="material-symbols-outlined">
                     {session.isMuted ? "mic_off" : "mic"}
@@ -342,19 +383,19 @@ export const AudioInputSection: React.FC<AudioInputSectionProps> = ({
                   value={vol}
                   className="green-thumb"
                   style={{ flex: 1, background: sliderBg(vol, "#006b27") }}
-                  onChange={(e) => onAppVolumeChange(session.pid, parseFloat(e.target.value))}
+                  onChange={(e) => handleMicAppVolume(session.pid, parseFloat(e.target.value))}
                   onWheel={(e) =>
-                    handleVolumeWheel(e, vol, (next) => onAppVolumeChange(session.pid, next))
+                    handleVolumeWheel(e, vol, (next) => handleMicAppVolume(session.pid, next))
                   }
                 />
                 <span className="vol-pct">{session.isMuted ? "Muted" : `${pct}%`}</span>
               </div>
 
               <div className="mic-app-footer">
-                <span className="mic-app-footer-label">Noise Suppression: —</span>
+                <span className="mic-app-footer-label">Per-App Mic Input (eCapture)</span>
                 <button
                   className="mic-app-footer-btn"
-                  onClick={() => onAppToggleMute(session.pid, session.isMuted)}
+                  onClick={() => handleMicAppMute(session.pid, session.isMuted)}
                 >
                   {session.isMuted ? "Unmute App" : "Mute App"}
                 </button>
