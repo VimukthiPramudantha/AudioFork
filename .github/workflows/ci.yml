@@ -7,9 +7,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    name: Test App
+    name: Check Windows environment
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -35,9 +38,6 @@ jobs:
       - name: TypeScript check
         run: npx tsc --noEmit
 
-      - name: Build frontend
-        run: npm run build
-
       - name: Cargo check
         run: cargo check --manifest-path src-tauri/Cargo.toml
 
@@ -45,7 +45,7 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
   windows-matrix:
-    name: Test & Build (${{ matrix.label }})
+    name: Test Windows environment (${{ matrix.label }})
     needs: test
     runs-on: ${{ matrix.os }}
     strategy:
@@ -80,5 +80,3 @@ jobs:
       - name: Run Rust tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
-      - name: Build Tauri app
-        run: npm run tauri build

@@ -1,0 +1,393 @@
+/* ─── Floating Glass Sidebar (Morphing Open & Closed states) ──────────────── */
+
+.sb-shell {
+  display: flex;
+  align-items: center;
+  height: 100vh;
+  padding: 12px 0 12px 12px;
+  flex-shrink: 0;
+  z-index: 60;
+  position: relative;
+  box-sizing: border-box;
+  /* Theme tokens (light = exact opposite of dark) */
+  --sb-glass: rgba(255, 255, 255, 0.68);
+  --sb-glass-rail: rgba(255, 255, 255, 0.62);
+  --sb-border: rgba(0, 0, 0, 0.14);
+  --sb-outline: rgba(0, 0, 0, 0.1);
+  --sb-text: rgba(0, 0, 0, 0.94);
+  --sb-text-muted: rgba(0, 0, 0, 0.6);
+  --sb-hover: rgba(0, 0, 0, 0.1);
+  --sb-active: rgba(0, 0, 0, 0.18);
+  --sb-active-circle: rgba(0, 0, 0, 0.22);
+  --sb-circle-btn: rgba(0, 0, 0, 0.12);
+  --sb-shadow: 0 16px 40px rgba(0, 0, 0, 0.12), 0 1px 0 rgba(0, 0, 0, 0.08) inset;
+  --sb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sb-dur: 340ms;
+}
+
+:root[data-theme="dark"] .sb-shell {
+  --sb-glass: rgba(44, 42, 40, 0.68);
+  --sb-glass-rail: rgba(54, 52, 50, 0.62);
+  --sb-border: rgba(255, 255, 255, 0.14);
+  --sb-outline: rgba(255, 255, 255, 0.1);
+  --sb-text: rgba(255, 255, 255, 0.94);
+  --sb-text-muted: rgba(255, 255, 255, 0.6);
+  --sb-hover: rgba(255, 255, 255, 0.1);
+  --sb-active: rgba(255, 255, 255, 0.18);
+  --sb-active-circle: rgba(255, 255, 255, 0.22);
+  --sb-circle-btn: rgba(255, 255, 255, 0.12);
+  --sb-shadow: 0 16px 40px rgba(0, 0, 0, 0.38), 0 1px 0 rgba(255, 255, 255, 0.12) inset;
+}
+
+/* Single morphing glass surface */
+.sb-surface {
+  position: relative;
+  width: 232px;
+  height: 100%;
+  border-radius: 26px;
+  background: var(--sb-glass);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--sb-border);
+  box-shadow: var(--sb-shadow);
+  overflow: hidden;
+  transition:
+    width var(--sb-dur) var(--sb-ease),
+    height var(--sb-dur) var(--sb-ease),
+    border-radius var(--sb-dur) var(--sb-ease),
+    background var(--sb-dur) ease;
+}
+
+.sb-shell.is-closed .sb-surface {
+  width: 54px;
+  height: 368px;
+  border-radius: 9999px;
+  background: var(--sb-glass-rail);
+  overflow: visible;
+}
+
+/* ─── Floating Icon Rail (Closed pill content) ────────────────────────────── */
+
+.sb-rail {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 7px;
+  box-sizing: border-box;
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    transform 260ms var(--sb-ease);
+  z-index: 2;
+}
+
+.sb-shell.is-closed .sb-rail {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+  transition:
+    opacity 220ms ease 100ms,
+    transform 280ms var(--sb-ease) 60ms;
+}
+
+.sb-rail-sep {
+  width: 22px;
+  height: 1px;
+  background: var(--sb-outline);
+  margin: 2px 0;
+}
+
+.sb-rail-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--sb-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: background 160ms ease, color 160ms ease, transform 140ms ease;
+}
+
+.sb-rail-btn:hover {
+  background: var(--sb-hover);
+  color: var(--sb-text);
+}
+
+.sb-rail-btn:active {
+  transform: scale(0.94);
+}
+
+.sb-rail-btn.is-active {
+  background: var(--sb-active-circle);
+  color: var(--sb-text);
+}
+
+.sb-rail-btn .material-symbols-outlined {
+  font-size: 20px;
+  font-variation-settings: "FILL" 0, "wght" 450;
+  transition: font-variation-settings 160ms ease;
+}
+
+.sb-rail-btn.is-active .material-symbols-outlined {
+  font-variation-settings: "FILL" 1, "wght" 500;
+}
+
+.sb-rail-logo {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
+/* Rail Tooltip */
+.sb-rail-btn[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--outline);
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease, transform 140ms ease;
+  z-index: 300;
+}
+
+.sb-shell.is-closed .sb-rail-btn[data-tooltip]:hover::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* ─── Expandable Glass Panel Content ──────────────────────────────────────── */
+
+.sb-panel {
+  position: absolute;
+  inset: 0;
+  width: 232px;
+  height: 100%;
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  pointer-events: auto;
+  transition:
+    opacity 220ms ease 110ms,
+    transform 300ms var(--sb-ease) 60ms;
+  z-index: 1;
+}
+
+.sb-shell.is-closed .sb-panel {
+  opacity: 0;
+  transform: translateX(-12px) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 150ms ease,
+    transform 240ms var(--sb-ease);
+}
+
+.sb-panel-inner {
+  width: 232px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px 14px;
+  box-sizing: border-box;
+}
+
+/* Header */
+.sb-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 6px 18px;
+  flex-shrink: 0;
+}
+
+.sb-header-text {
+  min-width: 0;
+}
+
+.sb-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--sb-text);
+  white-space: nowrap;
+}
+
+.sb-subtitle {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sb-text-muted);
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+.sb-circle-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--sb-outline);
+  background: var(--sb-circle-btn);
+  color: var(--sb-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 150ms ease, transform 140ms ease;
+}
+
+.sb-circle-btn:hover {
+  background: var(--sb-active);
+}
+
+.sb-circle-btn:active {
+  transform: scale(0.92);
+}
+
+.sb-circle-btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* Navigation List */
+.sb-nav {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.sb-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: none;
+  background: transparent;
+  color: var(--sb-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+  white-space: nowrap;
+}
+
+.sb-item:hover {
+  background: var(--sb-hover);
+  color: var(--sb-text);
+}
+
+.sb-item.is-active {
+  background: var(--sb-active);
+  color: var(--sb-text);
+  font-weight: 600;
+}
+
+.sb-item-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+  font-variation-settings: "FILL" 0, "wght" 450;
+}
+
+.sb-item.is-active .sb-item-icon {
+  font-variation-settings: "FILL" 1, "wght" 500;
+}
+
+.sb-item-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: var(--sb-hover);
+  color: var(--sb-text-muted);
+  flex-shrink: 0;
+}
+
+.sb-item.is-active .sb-badge {
+  background: var(--sb-circle-btn);
+  color: var(--sb-text);
+}
+
+/* Collapsible Section */
+.sb-section {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sb-section-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  color: var(--sb-text);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background 150ms ease;
+}
+
+.sb-section-header:hover {
+  background: var(--sb-hover);
+}
+
+.sb-chevron {
+  font-size: 20px;
+  color: var(--sb-text-muted);
+  transition: transform 180ms ease;
+  transform: rotate(-90deg);
+}
+
+.sb-chevron.is-open {
+  transform: rotate(0deg);
+}
+
+.sb-section-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Footer */
+.sb-footer {
+  padding-top: 8px;
+  margin-top: 6px;
+  border-top: 1px solid var(--sb-outline);
+  flex-shrink: 0;
+}

@@ -32,3 +32,15 @@ export async function setAppVolume(pid: number, volume: number): Promise<void> {
 export async function setAppMute(pid: number, mute: boolean): Promise<void> {
   return await invoke<void>("set_app_mute", { pid, mute });
 }
+
+export async function getMicSessions(): Promise<AppSession[]> {
+  return await invoke<AppSession[]>("get_mic_sessions");
+}
+
+export async function setMicAppVolume(pid: number, volume: number): Promise<void> {
+  return await invoke<void>("set_mic_app_volume", { pid, volume });
+}
+
+export async function setMicAppMute(pid: number, mute: boolean): Promise<void> {
+  return await invoke<void>("set_mic_app_mute", { pid, mute });
+}

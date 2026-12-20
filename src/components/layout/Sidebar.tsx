@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import logoImg from "../../assets/logo.png";
 import logoBlackImg from "../../assets/logo-black.png";
 
@@ -20,14 +20,18 @@ interface NavItem {
   id: NavTab;
   label: string;
   icon: string;
-  badge?: number;
 }
 
 const NAV_ITEMS: NavItem[] = [
   { id: "all",    label: "All Devices",  icon: "auto_awesome_mosaic" },
   { id: "sounds", label: "Sounds",       icon: "volume_up" },
-  { id: "mic",    label: "Microphone",   icon: "mic_double" },
-  { id: "apps",   label: "App Sessions", icon: "view_apps" },
+  { id: "mic",    label: "Microphone",   icon: "mic" },
+  { id: "apps",   label: "App Sessions", icon: "apps" },
+];
+
+const VIEW_ITEMS: { id: "matrix" | "graph"; label: string; icon: string }[] = [
+  { id: "matrix", label: "Matrix",     icon: "splitscreen" },
+  { id: "graph",  label: "Node Graph", icon: "account_tree" },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -38,9 +42,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   counts,
   collapsed,
   darkMode,
-  onToggleCollapse: _onToggleCollapse,
+  onToggleCollapse,
   onOpenSettings,
 }) => {
+  const [viewSectionOpen, setViewSectionOpen] = useState(true);
+
   const badgeMap: Record<NavTab, number> = {
     all:    counts.all,
     sounds: counts.sounds,
@@ -49,77 +55,174 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className={`sidebar${collapsed ? " collapsed" : ""}`}>
-
-      <div className="sidebar-traffic">
-        
-      </div>
-
-      {/* Brand */}
-      <div className="sidebar-brand">
-        <div className="sidebar-brand-icon">
+    <aside className={`sb-shell${collapsed ? " is-closed" : " is-open"}`}>
+      <div className="sb-surface">
+        {/* Floating Icon Rail (Closed pill content) */}
+        <div className="sb-rail" role="navigation" aria-label="Quick navigation">
+        <button
+          type="button"
+          className="sb-rail-btn sb-rail-toggle"
+          onClick={onToggleCollapse}
+          data-tooltip={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!collapsed}
+        >
           <img
             src={darkMode ? logoImg : logoBlackImg}
             alt="AudioFork"
             draggable={false}
-            style={{ width: 32, height: 32, objectFit: "contain" }}
+            className="sb-rail-logo"
           />
-        </div>
-        <div className="sidebar-brand-text">
-          <div className="sidebar-brand-name">AudioFork</div>
-          {/* <div className="sidebar-brand-sub">WASAPI Engine</div> */}
-        </div>
-      </div>
+        </button>
 
-      {/* Nav */}
-      <nav className="sidebar-nav">
-        <span className="sidebar-section-title">Menu</span>
+        <div className="sb-rail-sep" />
 
-        {NAV_ITEMS.map((item) => (
-          <button
-            key={item.id}
-            className={`nav-item${activeTab === item.id ? " active" : ""}`}
-            onClick={() => onTabChange(item.id)}
-            data-tooltip={collapsed ? item.label : undefined}
-          >
-            <span className="material-symbols-outlined">{item.icon}</span>
-            <span className="sidebar-label">{item.label}</span>
-            {badgeMap[item.id] > 0 && (
-              <span className="nav-badge">{badgeMap[item.id]}</span>
-            )}
-          </button>
-        ))}
+        {NAV_ITEMS.map((item) => {
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`sb-rail-btn${isActive ? " is-active" : ""}`}
+              onClick={() => onTabChange(item.id)}
+              data-tooltip={item.label}
+              aria-label={item.label}
+              aria-current={isActive ? "page" : undefined}
+            >
+              <span className="material-symbols-outlined">{item.icon}</span>
+            </button>
+          );
+        })}
 
-        <div className="sidebar-divider" />
-        <span className="sidebar-section-title">View</span>
+        <div className="sb-rail-sep" />
 
         <button
-          className={`nav-item${viewMode === "matrix" ? " active" : ""}`}
-          onClick={() => onViewModeChange("matrix")}
-          data-tooltip={collapsed ? "Matrix" : undefined}
+          type="button"
+          className="sb-rail-btn"
+          onClick={() =>
+            onViewModeChange(viewMode === "matrix" ? "graph" : "matrix")
+          }
+          data-tooltip={
+            viewMode === "matrix" ? "Switch to Node Graph" : "Switch to Matrix"
+          }
+          aria-label="Toggle view mode"
         >
-          <span className="material-symbols-outlined">splitscreen</span>
-          <span className="sidebar-label">Matrix</span>
+          <span className="material-symbols-outlined">
+            {viewMode === "matrix" ? "account_tree" : "splitscreen"}
+          </span>
         </button>
 
         <button
-          className={`nav-item${viewMode === "graph" ? " active" : ""}`}
-          onClick={() => onViewModeChange("graph")}
-          data-tooltip={collapsed ? "Node Graph" : undefined}
+          type="button"
+          className="sb-rail-btn"
+          onClick={onOpenSettings}
+          data-tooltip="Settings"
+          aria-label="Open settings"
         >
-          <span className="material-symbols-outlined">account_tree</span>
-          <span className="sidebar-label">Node Graph</span>
-        </button>
-      </nav>
-
-      {/* Footer */}
-      <div className="sidebar-footer">
-        <button className="nav-item" onClick={onOpenSettings} title={collapsed ? "Settings" : undefined}>
           <span className="material-symbols-outlined">settings</span>
-          <span className="sidebar-label">Settings</span>
         </button>
       </div>
 
+      {/* Expandable Glass Panel */}
+      <div className="sb-panel" aria-hidden={collapsed}>
+        <div className="sb-panel-inner">
+          {/* Header */}
+          <div className="sb-header">
+            <div className="sb-header-text">
+              <div className="sb-title">AudioFork</div>
+              <div className="sb-subtitle">All Audio Devices</div>
+            </div>
+            <button
+              type="button"
+              className="sb-circle-btn"
+              onClick={onToggleCollapse}
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+            >
+              <span className="material-symbols-outlined">chevron_left</span>
+            </button>
+          </div>
+
+          {/* Primary Navigation */}
+          <nav className="sb-nav" aria-label="Main navigation">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`sb-item${isActive ? " is-active" : ""}`}
+                  onClick={() => onTabChange(item.id)}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  <span className="material-symbols-outlined sb-item-icon">
+                    {item.icon}
+                  </span>
+                  <span className="sb-item-label">{item.label}</span>
+                  {badgeMap[item.id] > 0 && (
+                    <span className="sb-badge">{badgeMap[item.id]}</span>
+                  )}
+                </button>
+              );
+            })}
+
+            {/* Collapsible View Section */}
+            <div className="sb-section">
+              <button
+                type="button"
+                className="sb-section-header"
+                onClick={() => setViewSectionOpen((prev) => !prev)}
+                aria-expanded={viewSectionOpen}
+              >
+                <span>Views</span>
+                <span
+                  className={`material-symbols-outlined sb-chevron${
+                    viewSectionOpen ? " is-open" : ""
+                  }`}
+                >
+                  expand_more
+                </span>
+              </button>
+
+              {viewSectionOpen && (
+                <div className="sb-section-list">
+                  {VIEW_ITEMS.map((item) => {
+                    const isActive = viewMode === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`sb-item${isActive ? " is-active" : ""}`}
+                        onClick={() => onViewModeChange(item.id)}
+                      >
+                        <span className="material-symbols-outlined sb-item-icon">
+                          {item.icon}
+                        </span>
+                        <span className="sb-item-label">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </nav>
+
+          {/* Footer */}
+          <div className="sb-footer">
+            <button
+              type="button"
+              className="sb-item"
+              onClick={onOpenSettings}
+            >
+              <span className="material-symbols-outlined sb-item-icon">
+                settings
+              </span>
+              <span className="sb-item-label">Settings</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      </div>
     </aside>
   );
 };

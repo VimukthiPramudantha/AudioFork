@@ -35,11 +35,6 @@ export const BottomStatusBar: React.FC<BottomStatusBarProps> = ({
       </div>
 
       <div className="status-right">
-        <button className="status-action-btn">
-          <span className="material-symbols-outlined">file_download</span>
-          Export Profile
-        </button>
-
         <span className="status-sep" />
 
         <div style={{ position: "relative" }}>

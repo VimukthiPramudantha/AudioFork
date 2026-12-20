@@ -69,6 +69,8 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let show_item = MenuItem::with_id(app, "show", "Show AudioFork", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
@@ -113,6 +115,9 @@ pub fn run() {
             route_app_to_device,
             set_app_volume,
             set_app_mute,
+            get_mic_sessions,
+            set_mic_app_volume,
+            set_mic_app_mute,
             set_window_theme,
             download_and_run_update,
             hotkeys::get_hotkey_config,

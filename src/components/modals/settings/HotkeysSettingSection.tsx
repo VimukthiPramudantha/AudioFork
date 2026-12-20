@@ -1,21 +1,32 @@
 import React, { useState } from "react";
 import { HotkeysModal } from "../HotkeysModal";
 
-export const HotkeysSettingSection: React.FC = () => {
+interface HotkeysSettingSectionProps {
+  onOpen?: () => void;
+}
+
+export const HotkeysSettingSection: React.FC<HotkeysSettingSectionProps> = ({
+  onOpen,
+}) => {
   const [showHotkeysModal, setShowHotkeysModal] = useState(false);
+
+  const handleOpen = () => {
+    if (onOpen) onOpen();
+    else setShowHotkeysModal(true);
+  };
 
   return (
     <>
       <div
         className="settings-row"
         style={{ marginTop: 12, cursor: "pointer" }}
-        onClick={() => setShowHotkeysModal(true)}
+        onClick={handleOpen}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            setShowHotkeysModal(true);
+            handleOpen();
           }
         }}
       >
