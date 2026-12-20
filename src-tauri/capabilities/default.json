@@ -10,6 +10,8 @@
     "core:window:allow-close",
     "core:window:allow-start-dragging",
     "opener:default",
-    "global-shortcut:default"
+    "global-shortcut:default",
+    "updater:default",
+    "process:default"
   ]
 }
