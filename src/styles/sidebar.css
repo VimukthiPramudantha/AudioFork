@@ -9,18 +9,18 @@
   z-index: 60;
   position: relative;
   box-sizing: border-box;
-  /* Theme tokens */
-  --sb-glass: rgba(255, 255, 255, 0.72);
-  --sb-glass-rail: rgba(255, 255, 255, 0.76);
-  --sb-border: rgba(255, 255, 255, 0.65);
-  --sb-outline: rgba(26, 27, 31, 0.08);
-  --sb-text: #1a1b1f;
-  --sb-text-muted: rgba(26, 27, 31, 0.6);
-  --sb-hover: rgba(26, 27, 31, 0.06);
-  --sb-active: rgba(26, 27, 31, 0.1);
-  --sb-active-circle: rgba(26, 27, 31, 0.12);
-  --sb-circle-btn: rgba(26, 27, 31, 0.08);
-  --sb-shadow: 0 12px 36px rgba(0, 0, 0, 0.1), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  /* Theme tokens (light = exact opposite of dark) */
+  --sb-glass: rgba(255, 255, 255, 0.68);
+  --sb-glass-rail: rgba(255, 255, 255, 0.62);
+  --sb-border: rgba(0, 0, 0, 0.14);
+  --sb-outline: rgba(0, 0, 0, 0.1);
+  --sb-text: rgba(0, 0, 0, 0.94);
+  --sb-text-muted: rgba(0, 0, 0, 0.6);
+  --sb-hover: rgba(0, 0, 0, 0.1);
+  --sb-active: rgba(0, 0, 0, 0.18);
+  --sb-active-circle: rgba(0, 0, 0, 0.22);
+  --sb-circle-btn: rgba(0, 0, 0, 0.12);
+  --sb-shadow: 0 16px 40px rgba(0, 0, 0, 0.12), 0 1px 0 rgba(0, 0, 0, 0.08) inset;
   --sb-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sb-dur: 340ms;
 }
