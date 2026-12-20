@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { DarkModeSettingRow } from "./settings/DarkModeSettingRow";
 import { AppUpdateSettingRow } from "./settings/AppUpdateSettingRow";
 import { HotkeysSettingSection } from "./settings/HotkeysSettingSection";
+import { HotkeysModal } from "./HotkeysModal";
 
 interface SettingsModalProps {
   darkMode: boolean;
@@ -22,6 +23,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onInstallUpdate,
   onClose,
 }) => {
+  const [showHotkeys, setShowHotkeys] = useState(false);
+
+  if (showHotkeys) {
+    return <HotkeysModal onClose={() => setShowHotkeys(false)} />;
+  }
+
   return (
     <div className="settings-backdrop" onClick={onClose}>
       <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
@@ -52,7 +59,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           onInstallUpdate={onInstallUpdate}
         />
 
-        <HotkeysSettingSection />
+        <HotkeysSettingSection onOpen={() => setShowHotkeys(true)} />
       </div>
     </div>
   );

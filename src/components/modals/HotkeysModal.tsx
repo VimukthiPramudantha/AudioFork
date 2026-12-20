@@ -100,6 +100,10 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
   const [recording, setRecording] = useState<RecordTarget>(null);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [openSection, setOpenSection] = useState<"global" | "nav" | "actions" | null>("global");
+
+  const toggleSection = (key: "global" | "nav" | "actions") =>
+    setOpenSection((prev) => (prev === key ? null : key));
 
   const navShortcuts = IN_APP_SHORTCUTS.filter((s) => s.category === "Navigation");
   const actionShortcuts = IN_APP_SHORTCUTS.filter((s) => s.category === "Actions");
@@ -284,7 +288,7 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
   return (
     <div className="settings-backdrop" onClick={onClose}>
       <div
-        className="settings-modal"
+        className="settings-modal hotkeys-modal"
         onClick={(e) => e.stopPropagation()}
         style={{ maxWidth: 560, width: "94%" }}
       >
@@ -303,12 +307,23 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
           </button>
         </div>
 
-        <div style={{ maxHeight: "72vh", overflowY: "auto", paddingRight: 4 }}>
+        <div style={{ maxHeight: "72vh", overflowY: "auto", paddingRight: 4, display: "flex", flexDirection: "column", gap: 10 }}>
           {/* Global Hotkeys Section */}
-          <div>
-            <div style={sectionLabelStyle}>Global Hotkeys (Works in Tray)</div>
+          <div className="hk-accordion">
+            <button
+              type="button"
+              className="hk-accordion-header"
+              onClick={() => toggleSection("global")}
+              aria-expanded={openSection === "global"}
+            >
+              <span style={{ ...sectionLabelStyle, marginBottom: 0 }}>Global Hotkeys (Works in Tray)</span>
+              <span className={`material-symbols-outlined hk-chevron${openSection === "global" ? " is-open" : ""}`}>
+                expand_more
+              </span>
+            </button>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {openSection === "global" && (
+            <div className="hk-accordion-body" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {/* Mic Mute */}
               <div style={cardStyle}>
                 <div
@@ -722,16 +737,28 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
                 )}
               </div>
             </div>
+            )}
           </div>
 
           {/* In-App Shortcuts Reference */}
           {[
-            { label: "In-App Navigation", items: navShortcuts },
-            { label: "Quick Actions & Utilities", items: actionShortcuts },
+            { key: "nav" as const, label: "In-App Navigation", items: navShortcuts },
+            { key: "actions" as const, label: "Quick Actions & Utilities", items: actionShortcuts },
           ].map((group) => (
-            <div key={group.label} style={{ marginTop: 18 }}>
-              <div style={sectionLabelStyle}>{group.label}</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div key={group.key} className="hk-accordion">
+              <button
+                type="button"
+                className="hk-accordion-header"
+                onClick={() => toggleSection(group.key)}
+                aria-expanded={openSection === group.key}
+              >
+                <span style={{ ...sectionLabelStyle, marginBottom: 0 }}>{group.label}</span>
+                <span className={`material-symbols-outlined hk-chevron${openSection === group.key ? " is-open" : ""}`}>
+                  expand_more
+                </span>
+              </button>
+              {openSection === group.key && (
+              <div className="hk-accordion-body" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {group.items.map((shortcut) => (
                   <div
                     key={shortcut.id}
@@ -785,6 +812,7 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           ))}
         </div>
