@@ -1,4 +1,5 @@
 import React from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 interface TopBarProps {
   searchQuery: string;
@@ -21,17 +22,19 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleShowAll,
   searchInputRef,
 }) => {
+  const appWindow = getCurrentWindow();
+
   return (
-    <header className="topbar">
+    <header className="topbar" data-tauri-drag-region>
       <div className="topbar-left">
-        {/* Sidebar toggle */}
-        <button
+        
+        {/* <button
           className="topbar-icon-btn"
           onClick={onToggleSidebar}
           title="Toggle sidebar"
         >
           <span className="material-symbols-outlined">dock_to_left</span>
-        </button>
+        </button> */}
 
         {/* Search */}
         <div className="topbar-search">
@@ -80,6 +83,34 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <span className="material-symbols-outlined">tune</span>
         </button>
+
+        {/* Window Controls */}
+        <div className="topbar-window-controls">
+          <button
+            className="win-btn"
+            onClick={() => appWindow.minimize()}
+            title="Minimize"
+            aria-label="Minimize window"
+          >
+            <span className="material-symbols-outlined">remove</span>
+          </button>
+          <button
+            className="win-btn"
+            onClick={() => appWindow.toggleMaximize()}
+            title="Maximize / Restore"
+            aria-label="Maximize or restore window"
+          >
+            <span className="material-symbols-outlined">crop_square</span>
+          </button>
+          <button
+            className="win-btn win-btn-close"
+            onClick={() => appWindow.close()}
+            title="Close"
+            aria-label="Close window"
+          >
+            <span className="material-symbols-outlined">close</span>
+          </button>
+        </div>
       </div>
     </header>
   );
