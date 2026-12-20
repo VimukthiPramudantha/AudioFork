@@ -510,6 +510,14 @@ body {
   background: var(--surface-high);
   color: var(--text);
 }
+.win-btn-min:hover {
+  background: #28c840;
+  color: #ffffff;
+}
+.win-btn-max:hover {
+  background: #ff9500;
+  color: #ffffff;
+}
 .win-btn-close:hover {
   background: #e81123;
   color: #ffffff;

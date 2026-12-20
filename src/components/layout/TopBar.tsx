@@ -87,7 +87,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         {/* Window Controls */}
         <div className="topbar-window-controls">
           <button
-            className="win-btn"
+            className="win-btn win-btn-min"
             onClick={() => appWindow.minimize()}
             title="Minimize"
             aria-label="Minimize window"
@@ -95,7 +95,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span className="material-symbols-outlined">remove</span>
           </button>
           <button
-            className="win-btn"
+            className="win-btn win-btn-max"
             onClick={() => appWindow.toggleMaximize()}
             title="Maximize / Restore"
             aria-label="Maximize or restore window"
