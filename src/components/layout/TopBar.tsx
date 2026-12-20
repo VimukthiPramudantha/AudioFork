@@ -16,7 +16,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   searchQuery,
   onSearchChange,
   onRefresh,
-  onToggleSidebar: _onToggleSidebar,
   onOpenEqualizer,
   showAllDevices,
   onToggleShowAll,
@@ -27,6 +26,14 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <header className="topbar" data-tauri-drag-region>
       <div className="topbar-left">
+        
+        {/* <button
+          className="topbar-icon-btn"
+          onClick={onToggleSidebar}
+          title="Toggle sidebar"
+        >
+          <span className="material-symbols-outlined">dock_to_left</span>
+        </button> */}
 
         {/* Search */}
         <div className="topbar-search">
