@@ -129,13 +129,19 @@ Portable users should update manually by replacing the executable or archive; th
 - **Other Input Devices**: Lists additional microphones/inputs with their signal levels and a **Set Default** button.
 - **Microphone App Routing & Live Levels**: Shows applications currently capturing audio, with per-app mic level meters and mute/volume controls.
 
-![Audio Input & Live Microphone Meter](Design/AudioInput.png)
+![Audio Input & Live Microphone Meter](Design/AudioInput.jpg)
 
 ### 7. Settings, Dark Mode & Equalizer
 - **Dark Mode**: Click **Settings** in the sidebar and toggle **Dark Mode** on or off. Your preference is saved automatically, and the native Windows title bar updates to match.
 - **5-Band Equalizer**: Click the **Equalizer** (`tune`) icon in the Top Bar to adjust `60 Hz`, `230 Hz`, `910 Hz`, `3.6 kHz`, and `14 kHz` (`-12 dB` to `+12 dB`) or click **Reset**.
 
-![Settings Section](Design/SettingsSection.png)
+![Settings Section](Design/SettingsSection.jpg)
+
+### 8. Global Hotkeys & Shortcuts
+- **Global Hotkeys (Works in Tray)**: Configure system-wide shortcuts for mic mute, cycling favorite output devices, routing all apps, per-device hotkeys, and routing presets.
+- **In-App Shortcuts**: Quick keyboard navigation and actions.
+
+![HotKeys Panel](Design/Hotkeys.jpg)
 
 ### 8. System Tray & Background Mode
 - Clicking the window's **Close (`✕`)** button minimizes AudioFork to the **Windows taskbar tray** and unloads the WebView2 frontend so only the lightweight Rust backend remains running.
