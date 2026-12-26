@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Toaster } from "react-hot-toast";
+import { Toaster } from "sonner";
 import "./App.css";
 
 import { Sidebar }                from "./components/layout/Sidebar";
@@ -125,22 +125,7 @@ function App() {
     <div className="app-shell">
       <Toaster
         position="bottom-center"
-        containerStyle={{ bottom: 24 }}
-        toastOptions={{
-          style: {
-            padding: "10px 16px",
-            background: darkMode
-              ? "radial-gradient(ellipse 150% 130% at 30% 0%, rgba(68, 79, 239, 0.24) 0%, rgba(26, 63, 186, 0.1) 55%, transparent 90%), rgba(33, 34, 42, 0.92)"
-              : "linear-gradient(135deg, rgba(214, 245, 232, 0.92), rgba(255, 255, 255, 0.92))",
-            color: "var(--text)",
-            border: darkMode
-              ? "1px solid rgba(68, 79, 239, 0.3)"
-              : "1px solid rgba(16, 185, 129, 0.28)",
-            backdropFilter: "blur(14px)",
-            WebkitBackdropFilter: "blur(14px)",
-            boxShadow: "var(--shadow-md)",
-          },
-        }}
+        theme={darkMode ? "dark" : "light"}
       />
 
       {loading && <div className="loading-bar" />}

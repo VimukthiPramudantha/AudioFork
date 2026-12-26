@@ -443,13 +443,27 @@ body {
 .topbar::before {
   content: "";
   position: absolute;
-  inset: 0 0 -20px 0;
+  inset: 0 0 -28px 0;
   pointer-events: none;
   z-index: -1;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+  backdrop-filter: blur(4px);
+  /* -webkit-backdrop-filter: blur(6px); */
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 40%,
+    rgba(0, 0, 0, 0.6) 68%,
+    rgba(0, 0, 0, 0.2) 85%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 40%,
+    rgba(0, 0, 0, 0.6) 68%,
+    rgba(0, 0, 0, 0.2) 85%,
+    transparent 100%
+  );
 }
 .topbar-left {
   display: flex;
@@ -483,6 +497,19 @@ body {
 }
 .topbar-icon-btn .material-symbols-outlined {
   font-size: 18px;
+}
+
+.topbar-icon-btn.refreshing .material-symbols-outlined {
+  animation: topbar-refresh-spin 1s linear infinite;
+}
+
+@keyframes topbar-refresh-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
 }
 
 .topbar-window-controls {
@@ -1004,12 +1031,12 @@ body {
 }
 
 .update-dl-label.update-dl-no-update {
-  border-color: rgb(239, 68, 68);
+  border-color: rgb(34, 197, 94);
   animation: update-dl-shake 0.45s ease;
 }
 
 .update-dl-label.update-dl-no-update .update-dl-circle {
-  background-color: rgb(239, 68, 68);
+  background-color: rgb(34, 197, 94);
 }
 
 @keyframes update-dl-shake {
@@ -1028,4 +1055,18 @@ body {
   80% {
     transform: translateX(4px);
   }
+}
+
+[data-sonner-toast] {
+  background: linear-gradient(
+    135deg,
+    rgba(134, 252, 160, 0.418),
+    rgba(255, 255, 255, 0.432)
+  ) !important;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+:root[data-theme="dark"] [data-sonner-toast] {
+  background: rgba(23, 23, 23, 0.397) !important;
 }
