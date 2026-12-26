@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import { AudioDevice, AppSession } from "../types/audio";
 import {
   getAudioDevices,

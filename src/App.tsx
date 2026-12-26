@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Toaster } from "react-hot-toast";
+import { Toaster } from "sonner";
 import "./App.css";
 
 import { Sidebar }                from "./components/layout/Sidebar";
@@ -125,7 +125,7 @@ function App() {
     <div className="app-shell">
       <Toaster
         position="bottom-center"
-        containerStyle={{ bottom: 24 }}
+        theme={darkMode ? "dark" : "light"}
         toastOptions={{
           style: {
             padding: "10px 16px",
