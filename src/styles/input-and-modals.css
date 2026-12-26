@@ -821,7 +821,27 @@
   transform: rotate(0deg);
 }
 
-.hk-accordion-body {
+.hk-accordion-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 180ms ease;
+}
+
+.hk-accordion-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.hk-accordion-collapse > .hk-accordion-body {
+  overflow: hidden;
+  min-height: 0;
+  padding: 0 12px;
+  transition: padding 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hk-accordion-collapse.is-open > .hk-accordion-body {
   padding: 4px 12px 14px;
 }
 

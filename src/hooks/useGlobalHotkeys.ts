@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 
 export interface DeviceHotkey {
   deviceId: string;

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 
 interface AppUpdateSettingRowProps {
   updateAvailable: boolean;
@@ -14,13 +14,17 @@ export const AppUpdateSettingRow: React.FC<AppUpdateSettingRowProps> = ({
   onInstallUpdate,
 }) => {
   const [noUpdateShake, setNoUpdateShake] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleUpdateClick = (e: React.MouseEvent<HTMLLabelElement>) => {
     if (!updateAvailable) {
       e.preventDefault();
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
       setNoUpdateShake(false);
       requestAnimationFrame(() => setNoUpdateShake(true));
-      setTimeout(() => setNoUpdateShake(false), 600);
+      timeoutRef.current = setTimeout(() => setNoUpdateShake(false), 5000);
       return;
     }
     if (isUpdating) {
@@ -41,7 +45,7 @@ export const AppUpdateSettingRow: React.FC<AppUpdateSettingRowProps> = ({
           <div
             style={{
               fontSize: 11,
-              color: "rgb(239, 68, 68)",
+              color: "rgb(34, 197, 94)",
               marginTop: 4,
               fontWeight: 600,
             }}

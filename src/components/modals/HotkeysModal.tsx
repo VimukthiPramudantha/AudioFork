@@ -382,7 +382,7 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
               </span>
             </button>
 
-            {openSection === "global" && (
+            <div className={`hk-accordion-collapse${openSection === "global" ? " is-open" : ""}`}>
             <div className="hk-accordion-body" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {/* Mic Mute */}
               <div style={cardStyle}>
@@ -830,7 +830,7 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
                 )}
               </div>
             </div>
-            )}
+            </div>
           </div>
 
           {/* In-App Shortcuts Reference */}
@@ -850,7 +850,7 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
                   expand_more
                 </span>
               </button>
-              {openSection === group.key && (
+              <div className={`hk-accordion-collapse${openSection === group.key ? " is-open" : ""}`}>
               <div className="hk-accordion-body" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {group.items.map((shortcut) => (
                   <div
@@ -905,7 +905,7 @@ export const HotkeysModal: React.FC<HotkeysModalProps> = ({ onClose }) => {
                   </div>
                 ))}
               </div>
-              )}
+              </div>
             </div>
           ))}
         </div>
