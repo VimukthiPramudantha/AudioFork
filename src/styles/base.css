@@ -1058,8 +1058,12 @@ body {
 }
 
 [data-sonner-toast] {
-  background: rgba(255, 255, 255, 0.418) !important;
-  backdrop-filter: blur(5px);
+  background: linear-gradient(
+    135deg,
+    rgba(134, 252, 160, 0.418),
+    rgba(255, 255, 255, 0.432)
+  ) !important;
+  backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(5px);
 }
 

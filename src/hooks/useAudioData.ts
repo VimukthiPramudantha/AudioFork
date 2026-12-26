@@ -14,9 +14,9 @@ import {
 
 export function showToast(msg: string, ok = true) {
   if (ok) {
-    toast.success(msg, { position: "bottom-center" });
+    toast.success(msg);
   } else {
-    toast.error(msg, { position: "bottom-center" });
+    toast.error(msg);
   }
 }
 
