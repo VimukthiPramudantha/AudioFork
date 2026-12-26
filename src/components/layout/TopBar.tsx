@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 interface TopBarProps {
@@ -22,6 +22,18 @@ export const TopBar: React.FC<TopBarProps> = ({
   searchInputRef,
 }) => {
   const appWindow = getCurrentWindow();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleRefreshClick = () => {
+    onRefresh();
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current);
+    }
+    setIsRefreshing(false);
+    requestAnimationFrame(() => setIsRefreshing(true));
+    refreshTimerRef.current = setTimeout(() => setIsRefreshing(false), 3000);
+  };
 
   return (
     <header className="topbar" data-tauri-drag-region>
@@ -59,8 +71,8 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         {/* Refresh */}
         <button
-          className="topbar-icon-btn"
-          onClick={onRefresh}
+          className={`topbar-icon-btn${isRefreshing ? " refreshing" : ""}`}
+          onClick={handleRefreshClick}
           title="Refresh devices & sessions"
         >
           <span className="material-symbols-outlined">sync</span>
