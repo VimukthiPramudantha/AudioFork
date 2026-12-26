@@ -1056,3 +1056,13 @@ body {
     transform: translateX(4px);
   }
 }
+
+[data-sonner-toast] {
+  background: rgba(255, 255, 255, 0.418) !important;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+:root[data-theme="dark"] [data-sonner-toast] {
+  background: rgba(23, 23, 23, 0.397) !important;
+}
