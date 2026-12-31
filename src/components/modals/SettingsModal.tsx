@@ -7,14 +7,19 @@ import { WirelessRoutingSettingSection } from "./settings/WirelessRoutingSetting
 import { HotkeysModal } from "./HotkeysModal";
 import { WirelessRoutingModal } from "./WirelessRoutingModal";
 import { AudioDevice } from "../../types/audio";
+import type { UpdaterProgress, UpdaterStatus } from "../../hooks/useAppUpdate";
 
 interface SettingsModalProps {
   darkMode: boolean;
   onToggleDarkMode: (dark: boolean) => void;
+  currentVersion: string | null;
+  updateStatus: UpdaterStatus;
+  updateProgress: UpdaterProgress;
+  updateError: string | null;
   updateAvailable: boolean;
   latestVersion: string | null;
   isUpdating: boolean;
-  onCheckForUpdates: () => Promise<boolean>;
+  onCheckForUpdates: (manual?: boolean) => Promise<boolean>;
   onInstallUpdate: () => void;
   outputDevices: AudioDevice[];
   onClose: () => void;
@@ -23,6 +28,10 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   darkMode,
   onToggleDarkMode,
+  currentVersion,
+  updateStatus,
+  updateProgress,
+  updateError,
   updateAvailable,
   latestVersion,
   isUpdating,
@@ -71,6 +80,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         />
 
         <AppUpdateSettingRow
+          currentVersion={currentVersion}
+          status={updateStatus}
+          progress={updateProgress}
+          error={updateError}
           updateAvailable={updateAvailable}
           latestVersion={latestVersion}
           isUpdating={isUpdating}

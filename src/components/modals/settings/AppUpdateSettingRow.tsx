@@ -1,14 +1,23 @@
 import React, { useRef, useState } from "react";
+import type { UpdaterProgress, UpdaterStatus } from "../../../hooks/useAppUpdate";
 
 interface AppUpdateSettingRowProps {
+  currentVersion: string | null;
+  status: UpdaterStatus;
+  progress: UpdaterProgress;
+  error: string | null;
   updateAvailable: boolean;
   latestVersion: string | null;
   isUpdating: boolean;
-  onCheckForUpdates: () => Promise<boolean>;
+  onCheckForUpdates: (manual?: boolean) => Promise<boolean>;
   onInstallUpdate: () => void;
 }
 
 export const AppUpdateSettingRow: React.FC<AppUpdateSettingRowProps> = ({
+  currentVersion,
+  status,
+  progress,
+  error,
   updateAvailable,
   latestVersion,
   isUpdating,
@@ -19,9 +28,14 @@ export const AppUpdateSettingRow: React.FC<AppUpdateSettingRowProps> = ({
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleUpdateClick = async (e: React.MouseEvent<HTMLLabelElement>) => {
+    if (status === "checking" || isUpdating) {
+      e.preventDefault();
+      return;
+    }
+
     if (!updateAvailable) {
       e.preventDefault();
-      const found = await onCheckForUpdates();
+      const found = await onCheckForUpdates(true);
       if (found) return;
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
@@ -31,21 +45,37 @@ export const AppUpdateSettingRow: React.FC<AppUpdateSettingRowProps> = ({
       timeoutRef.current = setTimeout(() => setNoUpdateShake(false), 5000);
       return;
     }
-    if (isUpdating) {
-      e.preventDefault();
-    }
   };
+
+  let subtitle = currentVersion
+    ? `Current version v${currentVersion}`
+    : "You are on the latest version";
+  if (status === "checking") {
+    subtitle = "Checking for updates...";
+  } else if (status === "downloading") {
+    subtitle =
+      progress.total > 0
+        ? `Downloading v${latestVersion}... (${progress.percent}%)`
+        : `Downloading v${latestVersion}...`;
+  } else if (status === "installing") {
+    subtitle = `Installing v${latestVersion}...`;
+  } else if (updateAvailable && latestVersion) {
+    subtitle = `Version v${latestVersion} is available`;
+  } else if (status === "up-to-date") {
+    subtitle = currentVersion
+      ? `You are on the latest version (v${currentVersion})`
+      : "You are on the latest version";
+  }
+
+  const showUpToDate = noUpdateShake && status === "up-to-date";
+  const showError = status === "error" && Boolean(error);
 
   return (
     <div className="settings-row" style={{ marginTop: 12 }}>
       <div>
         <div className="settings-row-title">App Update</div>
-        <div className="settings-row-sub">
-          {updateAvailable
-            ? `Version v${latestVersion} is available`
-            : "You are on the latest version"}
-        </div>
-        {noUpdateShake && (
+        <div className="settings-row-sub">{subtitle}</div>
+        {showUpToDate && (
           <div
             style={{
               fontSize: 11,
@@ -57,11 +87,23 @@ export const AppUpdateSettingRow: React.FC<AppUpdateSettingRowProps> = ({
             Already up to date
           </div>
         )}
+        {showError && (
+          <div
+            style={{
+              fontSize: 11,
+              color: "rgb(239, 68, 68)",
+              marginTop: 4,
+              fontWeight: 600,
+            }}
+          >
+            Update check failed: {error}
+          </div>
+        )}
       </div>
 
       <div className="update-dl-container">
         <label
-          className={`update-dl-label${noUpdateShake ? " update-dl-no-update" : ""}`}
+          className={`update-dl-label${showUpToDate ? " update-dl-no-update" : ""}`}
           onClick={handleUpdateClick}
         >
           <input
