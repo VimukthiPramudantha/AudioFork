@@ -19,7 +19,7 @@
   </defs>
   <rect class="bg" x="0" y="0" width="1000" height="360" rx="16" />
   <text class="title" x="64" y="34">VimukthiPramudantha/AudioFork release downloads</text>
-  <text class="sub" x="64" y="352">Generated 2026-12-30</text>
+  <text class="sub" x="64" y="352">Generated 2026-12-31</text>
   <line x1="64" y1="52.00" x2="976" y2="52.00" class="grid"/>
   <text x="56" y="56.00" text-anchor="end" class="axis">45</text>
   <line x1="64" y1="94.00" x2="976" y2="94.00" class="grid"/>
@@ -34,19 +34,15 @@
   <text x="56" y="266.00" text-anchor="end" class="axis">8</text>
   <line x1="64" y1="304.00" x2="976" y2="304.00" class="grid"/>
   <text x="56" y="308.00" text-anchor="end" class="axis">0</text>
-  <path d="M 64.00 304 L 64.00 304.00 L 165.33 186.40 L 266.67 52.00 L 368.00 164.00 L 469.33 147.20 L 570.67 141.60 L 672.00 141.60 L 773.33 186.40 L 874.67 208.80 L 976.00 214.40 L 976.00 304 Z" fill="url(#fill-daily-black)"/>
-  <polyline class="line" points="64.00,304.00 165.33,186.40 266.67,52.00 368.00,164.00 469.33,147.20 570.67,141.60 672.00,141.60 773.33,186.40 874.67,208.80 976.00,214.40"/>
-  <circle class="dot" cx="976.00" cy="214.40" r="4.5"/>
+  <path d="M 64.00 304 L 64.00 304.00 L 155.20 186.40 L 246.40 52.00 L 337.60 164.00 L 428.80 147.20 L 520.00 141.60 L 611.20 141.60 L 702.40 186.40 L 793.60 208.80 L 884.80 214.40 L 976.00 130.40 L 976.00 304 Z" fill="url(#fill-daily-black)"/>
+  <polyline class="line" points="64.00,304.00 155.20,186.40 246.40,52.00 337.60,164.00 428.80,147.20 520.00,141.60 611.20,141.60 702.40,186.40 793.60,208.80 884.80,214.40 976.00,130.40"/>
+  <circle class="dot" cx="976.00" cy="130.40" r="4.5"/>
   
   <text class="axis" x="64.00" y="336" text-anchor="start">2026-12-21</text>
-  <text class="axis" x="165.33" y="336" text-anchor="middle">2026-12-22</text>
-  <text class="axis" x="266.67" y="336" text-anchor="middle">2026-12-23</text>
-  <text class="axis" x="368.00" y="336" text-anchor="middle">2026-12-24</text>
-  <text class="axis" x="469.33" y="336" text-anchor="middle">2026-12-25</text>
-  <text class="axis" x="570.67" y="336" text-anchor="middle">2026-12-26</text>
-  <text class="axis" x="672.00" y="336" text-anchor="middle">2026-12-27</text>
-  <text class="axis" x="773.33" y="336" text-anchor="middle">2026-12-28</text>
-  <text class="axis" x="874.67" y="336" text-anchor="middle">2026-12-29</text>
-  <text class="axis" x="976.00" y="336" text-anchor="end">2026-12-30</text>
-  <text class="latest" x="976" y="34" text-anchor="end">Latest day: 16</text>
+  <text class="axis" x="246.40" y="336" text-anchor="middle">2026-12-23</text>
+  <text class="axis" x="428.80" y="336" text-anchor="middle">2026-12-25</text>
+  <text class="axis" x="611.20" y="336" text-anchor="middle">2026-12-27</text>
+  <text class="axis" x="793.60" y="336" text-anchor="middle">2026-12-29</text>
+  <text class="axis" x="976.00" y="336" text-anchor="end">2026-12-31</text>
+  <text class="latest" x="976" y="34" text-anchor="end">Latest day: 31</text>
 </svg>
