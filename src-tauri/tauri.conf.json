@@ -25,7 +25,7 @@
   },
   "bundle": {
     "active": true,
-    "createUpdaterArtifacts": false,
+    "createUpdaterArtifacts": true,
     "targets": "all",
     "icon": [
       "icons/32x32.png",
@@ -42,7 +42,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNERUVCNDVDQTQyRTMzQTYKUldTbU15NmtYTFR1UFVKOTAyREo5Y0FXa3ZjdEtzZDBMNFZGSDBiOFVoTVVOS3B6ODRoVmRZTnQK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDgxOTlGRjVEMDE4NDczRDYKUldUV2M0UUJYZitaZ1h5Wks3WUpvV2lyWW9NRzY5N280RjVTdUx5UXpDU2k2VmkzVjNBTFpWakcK",
       "endpoints": [
         "https://github.com/VimukthiPramudantha/AudioFork/releases/latest/download/latest.json"
       ]
