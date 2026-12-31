@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_draft:
+        description: "Create release as a draft"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -21,6 +27,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify Tauri signing secret is configured
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+            Write-Error "Missing TAURI_SIGNING_PRIVATE_KEY secret. See docs/AUTO_UPDATE_AND_SIGNING.md for Windows PowerShell setup instructions."
+            exit 1
+          }
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -37,10 +53,13 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__
           releaseName: "AudioFork v__VERSION__"
           releaseBody: "See the assets to download this version and install."
-          releaseDraft: false
+          releaseDraft: ${{ github.event_name == 'workflow_dispatch' && inputs.release_draft || false }}
           prerelease: false
+          includeUpdaterJson: true
           args: ${{ matrix.args }}

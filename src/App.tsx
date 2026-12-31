@@ -86,8 +86,17 @@ function App() {
   const { draggingSession, dragPos, hoveredDeviceId, handleStartAppDrag } =
     useAppDrag(handleRoute);
 
-  const { updateAvailable, latestVersion, isUpdating, checkForUpdates, installUpdate } =
-    useAppUpdate();
+  const {
+    currentVersion,
+    status: updateStatus,
+    progress: updateProgress,
+    error: updateError,
+    updateAvailable,
+    latestVersion,
+    isUpdating,
+    checkForUpdates,
+    installUpdate,
+  } = useAppUpdate();
 
   useGlobalHotkeys(refreshAudioData);
   useWirelessEvents(refreshAudioData);
@@ -284,6 +293,10 @@ function App() {
         <SettingsModal
           darkMode={darkMode}
           onToggleDarkMode={setDarkMode}
+          currentVersion={currentVersion}
+          updateStatus={updateStatus}
+          updateProgress={updateProgress}
+          updateError={updateError}
           updateAvailable={updateAvailable}
           latestVersion={latestVersion}
           isUpdating={isUpdating}
