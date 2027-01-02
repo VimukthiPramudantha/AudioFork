@@ -19,31 +19,31 @@
   </defs>
   <rect class="bg" x="0" y="0" width="1000" height="360" rx="16" />
   <text class="title" x="64" y="34">VimukthiPramudantha/AudioFork release downloads</text>
-  <text class="sub" x="64" y="352">Generated 2027-01-01</text>
+  <text class="sub" x="64" y="352">Generated 2027-01-02</text>
   <line x1="64" y1="52.00" x2="976" y2="52.00" class="grid"/>
-  <text x="56" y="56.00" text-anchor="end" class="axis">615</text>
+  <text x="56" y="56.00" text-anchor="end" class="axis">653</text>
   <line x1="64" y1="94.00" x2="976" y2="94.00" class="grid"/>
-  <text x="56" y="98.00" text-anchor="end" class="axis">513</text>
+  <text x="56" y="98.00" text-anchor="end" class="axis">544</text>
   <line x1="64" y1="136.00" x2="976" y2="136.00" class="grid"/>
-  <text x="56" y="140.00" text-anchor="end" class="axis">410</text>
+  <text x="56" y="140.00" text-anchor="end" class="axis">435</text>
   <line x1="64" y1="178.00" x2="976" y2="178.00" class="grid"/>
-  <text x="56" y="182.00" text-anchor="end" class="axis">308</text>
+  <text x="56" y="182.00" text-anchor="end" class="axis">327</text>
   <line x1="64" y1="220.00" x2="976" y2="220.00" class="grid"/>
-  <text x="56" y="224.00" text-anchor="end" class="axis">205</text>
+  <text x="56" y="224.00" text-anchor="end" class="axis">218</text>
   <line x1="64" y1="262.00" x2="976" y2="262.00" class="grid"/>
-  <text x="56" y="266.00" text-anchor="end" class="axis">103</text>
+  <text x="56" y="266.00" text-anchor="end" class="axis">109</text>
   <line x1="64" y1="304.00" x2="976" y2="304.00" class="grid"/>
   <text x="56" y="308.00" text-anchor="end" class="axis">0</text>
-  <path d="M 64.00 304 L 64.00 179.02 L 146.91 170.42 L 229.82 151.98 L 312.73 141.74 L 395.64 130.26 L 478.55 118.38 L 561.45 106.50 L 644.36 97.89 L 727.27 90.93 L 810.18 84.37 L 893.09 71.67 L 976.00 52.00 L 976.00 304 Z" fill="url(#fill-total-trend-slate)"/>
-  <polyline class="line" points="64.00,179.02 146.91,170.42 229.82,151.98 312.73,141.74 395.64,130.26 478.55,118.38 561.45,106.50 644.36,97.89 727.27,90.93 810.18,84.37 893.09,71.67 976.00,52.00"/>
+  <path d="M 64.00 304 L 64.00 186.30 L 140.00 178.19 L 216.00 160.83 L 292.00 151.18 L 368.00 140.37 L 444.00 129.18 L 520.00 117.99 L 596.00 109.89 L 672.00 103.33 L 748.00 97.15 L 824.00 85.19 L 900.00 66.66 L 976.00 52.00 L 976.00 304 Z" fill="url(#fill-total-trend-slate)"/>
+  <polyline class="line" points="64.00,186.30 140.00,178.19 216.00,160.83 292.00,151.18 368.00,140.37 444.00,129.18 520.00,117.99 596.00,109.89 672.00,103.33 748.00,97.15 824.00,85.19 900.00,66.66 976.00,52.00"/>
   <circle class="dot" cx="976.00" cy="52.00" r="4.5"/>
   
   <text class="axis" x="64.00" y="336" text-anchor="start">2026-12-21</text>
-  <text class="axis" x="229.82" y="336" text-anchor="middle">2026-12-23</text>
-  <text class="axis" x="395.64" y="336" text-anchor="middle">2026-12-25</text>
-  <text class="axis" x="561.45" y="336" text-anchor="middle">2026-12-27</text>
-  <text class="axis" x="727.27" y="336" text-anchor="middle">2026-12-29</text>
-  <text class="axis" x="893.09" y="336" text-anchor="middle">2026-12-31</text>
-  <text class="axis" x="976.00" y="336" text-anchor="end">2027-01-01</text>
-  <text class="latest" x="976" y="34" text-anchor="end">Latest total: 615</text>
+  <text class="axis" x="216.00" y="336" text-anchor="middle">2026-12-23</text>
+  <text class="axis" x="368.00" y="336" text-anchor="middle">2026-12-25</text>
+  <text class="axis" x="520.00" y="336" text-anchor="middle">2026-12-27</text>
+  <text class="axis" x="672.00" y="336" text-anchor="middle">2026-12-29</text>
+  <text class="axis" x="824.00" y="336" text-anchor="middle">2026-12-31</text>
+  <text class="axis" x="976.00" y="336" text-anchor="end">2027-01-02</text>
+  <text class="latest" x="976" y="34" text-anchor="end">Latest total: 653</text>
 </svg>
